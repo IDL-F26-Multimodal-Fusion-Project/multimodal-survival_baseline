@@ -484,7 +484,9 @@ def _get_split_loader(args, split_dataset, training = False, testing = False, we
     
     """
 
-    kwargs = {'num_workers': 8} if device.type == "cuda" else {}
+    # cap workers at the CPUs Slurm actually gave us (e.g. Narval), otherwise 8
+    num_workers = min(8, int(os.environ.get("SLURM_CPUS_PER_TASK", 8)))
+    kwargs = {'num_workers': num_workers} if device.type == "cuda" else {}
     
     if args.modality in ["omics", "snn", "mlp_per_path"]:
         collate_fn = _collate_omics
