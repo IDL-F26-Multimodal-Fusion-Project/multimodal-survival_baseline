@@ -31,10 +31,10 @@ class MLPOmics(nn.Module):
             )
 
     def forward(self, **kwargs):
-        self.cuda()
+        # self.cuda()
 
         #---> unpack
-        data_omics = kwargs["data_omics"].float().cuda().squeeze()
+        data_omics = kwargs["data_omics"].float().to(next(self.parameters()).device).squeeze()
         
         #---> project omics data to projection_dim/2
         data = self.net(data_omics) #[B, n]
@@ -45,10 +45,10 @@ class MLPOmics(nn.Module):
     
     def captum(self, omics):
 
-        self.cuda()
+        # self.cuda()
 
         #---> unpack
-        data_omics = omics.float().cuda().squeeze()
+        data_omics = omics.float().to(next(self.parameters()).device).squeeze()
         
         #---> project omics data to projection_dim/2
         data = self.net(data_omics) #[B, n]

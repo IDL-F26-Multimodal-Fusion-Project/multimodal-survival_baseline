@@ -62,7 +62,7 @@ def main(args):
     })
 
     if len(folds) != args.k:
-        save_name = 'summary_partial_{}_{}.csv'.format(start, end)
+        save_name = 'summary_partial_{}_{}.csv'.format(args.k_start, args.k_end)
     else:
         save_name = 'summary.csv'
         

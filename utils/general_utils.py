@@ -277,7 +277,7 @@ def _print_network(results_dir, net):
 
     # print(net)
 
-    fname = "model_" + results_dir.split("/")[-1] + ".txt"
+    fname = "model_" + os.path.basename(os.path.normpath(results_dir)) + ".txt"
     path = os.path.join(results_dir, fname)
     f = open(path, "w")
     f.write(str(net))

@@ -4,9 +4,9 @@ import os
 import pdb
 from unittest import case
 import pandas as pd
-import dgl 
+# import dgl 
 import pickle
-import networkx as nx
+# import networkx as nx
 import numpy as np
 import pandas as pd
 import copy
