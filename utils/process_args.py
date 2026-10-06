@@ -60,6 +60,8 @@ def _process_args():
     parser.add_argument('--fusion', type=str, default=None)
     parser.add_argument('--modality', type=str, default="wsi")
     parser.add_argument('--encoding_dim', type=int, default=768, help='WSI encoding dim')
+    parser.add_argument('--fix_omics_alignment', action='store_true', default=False,
+                        help='SurvPath/MCAT: look up omics by case_id (released code uses row position, which mismatches patients)')
     parser.add_argument('--use_nystrom', action='store_true', default=False, help='Use Nystrom attentin in SurvPath.')
 
     args = parser.parse_args()

@@ -22,7 +22,7 @@ Yao, Jiawen, et al. "Whole slide images based cancer survival prediction using a
 ### Deep Sets Implementation ###
 ################################
 class DeepMISL(nn.Module):
-    def __init__(self, omic_input_dim=None, fusion=None, size_arg = "small", dropout=0.25, df_comp=None, dim_per_path_1=16, dim_per_path_2=64, device="cpu", n_classes=4):
+    def __init__(self, omic_input_dim=None, fusion=None, size_arg = "small", dropout=0.25, df_comp=None, dim_per_path_1=16, dim_per_path_2=64, device="cpu", n_classes=4, wsi_dim=1024):
         r"""
         Deep Sets Implementation.
 
@@ -35,7 +35,7 @@ class DeepMISL(nn.Module):
         """
         super(DeepMISL, self).__init__()
         self.fusion = fusion
-        self.size_dict_path = {"small": [1024, 512, 256], "big": [1024, 512, 384]}
+        self.size_dict_path = {"small": [wsi_dim, 512, 256], "big": [wsi_dim, 512, 384]}
         self.size_dict_omic = {'small': [256, 256]}
 
         ### Deep Sets Architecture Construction
@@ -169,7 +169,7 @@ class MIL_Attention_FC_surv(nn.Module):
         """
         super(MIL_Attention_FC_surv, self).__init__()
         self.fusion = fusion
-        self.size_dict_path = {"small": [1024, 512, 256], "big": [1024, 512, 384]}
+        self.size_dict_path = {"small": [wsi_dim, 512, 256], "big": [wsi_dim, 512, 384]}
         self.size_dict_omic = {'small': [256, 256]}
 
         ### Deep Sets Architecture Construction
@@ -257,7 +257,7 @@ class MIL_Cluster_FC_surv(nn.Module):
             n_classes (int): Output shape of NN
         """
         super(MIL_Cluster_FC_surv, self).__init__()
-        self.size_dict_path = {"small": [1024, 512, 256], "big": [1024, 512, 384]}
+        self.size_dict_path = {"small": [wsi_dim, 512, 256], "big": [wsi_dim, 512, 384]}
         self.size_dict_omic = {'small': [256, 256]}
         self.num_clusters = num_clusters
         self.fusion = fusion

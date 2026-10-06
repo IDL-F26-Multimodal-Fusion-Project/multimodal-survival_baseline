@@ -13,7 +13,10 @@ from models.model_MCATPathways import MCATPathways
 from models.model_SurvPath import SurvPath
 from models.model_SurvPath_with_nystrom import SurvPath_with_nystrom
 from models.model_TMIL import TMIL
-# from models.model_motcat import MCATPathwaysMotCat
+try:
+    from models.model_motcat import MCATPathwaysMotCat
+except ImportError:  # file is missing from the release
+    MCATPathwaysMotCat = None
 from sksurv.metrics import concordance_index_censored, concordance_index_ipcw, brier_score, integrated_brier_score, cumulative_dynamic_auc
 from sksurv.util import Surv
 
@@ -154,7 +157,7 @@ def _init_model(args):
         model_dict = {
             "device" : args.device, "df_comp" : args.composition_df, "omic_input_dim" : omics_input_dim,
             "dim_per_path_1" : args.encoding_layer_1_dim, "dim_per_path_2" : args.encoding_layer_2_dim,
-            "fusion":args.fusion
+            "fusion":args.fusion, "wsi_dim": args.encoding_dim
         }
 
         model = ABMIL(**model_dict)
@@ -165,7 +168,7 @@ def _init_model(args):
         model_dict = {
             "device" : args.device, "df_comp" : args.composition_df, "omic_input_dim" : omics_input_dim,
             "dim_per_path_1" : args.encoding_layer_1_dim, "dim_per_path_2" : args.encoding_layer_2_dim,
-            "fusion":args.fusion
+            "fusion":args.fusion, "wsi_dim": args.encoding_dim
         }
 
         model = DeepMISL(**model_dict)
@@ -184,14 +187,14 @@ def _init_model(args):
         model_dict = {
             "device" : args.device, "df_comp" : args.composition_df, "omic_input_dim" : omics_input_dim,
             "dim_per_path_1" : args.encoding_layer_1_dim, "dim_per_path_2" : args.encoding_layer_2_dim,
-            "fusion":args.fusion
+            "fusion":args.fusion, "wsi_dim": args.encoding_dim
         }
 
         model = TMIL(**model_dict)
 
     elif args.modality == "coattn":
 
-        model_dict = {'fusion': args.fusion, 'omic_sizes': args.omic_sizes, 'n_classes': args.n_classes}
+        model_dict = {'fusion': args.fusion, 'omic_sizes': args.omic_sizes, 'n_classes': args.n_classes, 'wsi_dim': args.encoding_dim}
         model = MCATPathways(**model_dict)
 
     elif args.modality == "coattn_motcat":
@@ -200,12 +203,14 @@ def _init_model(args):
             'fusion': args.fusion, 'omic_sizes': args.omic_sizes, 'n_classes': args.n_classes,
             "ot_reg":0.1, "ot_tau":0.5, "ot_impl":"pot-uot-l2"
         }
+        if MCATPathwaysMotCat is None:
+            raise NotImplementedError('models/model_motcat.py is not in the released SurvPath code')
         model = MCATPathwaysMotCat(**model_dict)
 
     # survpath 
     elif args.modality == "survpath":
 
-        model_dict = {'omic_sizes': args.omic_sizes, 'num_classes': args.n_classes}
+        model_dict = {'omic_sizes': args.omic_sizes, 'num_classes': args.n_classes, 'wsi_embedding_dim': args.encoding_dim}
 
         if args.use_nystrom:
             model = SurvPath_with_nystrom(**model_dict)

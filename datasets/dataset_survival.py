@@ -592,7 +592,8 @@ class SurvivalDatasetFactory:
             clinical_data = clinical_data_for_split,
             num_patches = self.num_patches,
             omic_names = self.omic_names,
-            sample=sample
+            sample=sample,
+            fix_alignment=getattr(args, 'fix_omics_alignment', False),
             )
 
         if split_key == "train":
@@ -624,6 +625,7 @@ class SurvivalDataset(Dataset):
         num_patches=4000,
         omic_names=None,
         sample=True,
+        fix_alignment=False,
         ): 
 
         super(SurvivalDataset, self).__init__()
@@ -647,10 +649,17 @@ class SurvivalDataset(Dataset):
         self.omic_names = omic_names
         self.num_pathways = len(omic_names)
         self.sample = sample
+        self.fix_alignment = fix_alignment
 
         # for weighted sampling
         self.slide_cls_id_prep()
     
+    def _omics_row(self, idx, case_id):
+        df = self.omics_data_dict["rna"]
+        if self.fix_alignment:
+            return df[df["temp_index"] == case_id].iloc[0]
+        return df.iloc[idx]  # released behaviour (row position; misaligned)
+
     def _get_valid_cols(self):
         r"""
         Getter method for the variable self.valid_cols 
@@ -712,12 +721,12 @@ class SurvivalDataset(Dataset):
             
             patch_features, mask = self._load_wsi_embs_from_path(self.data_dir, slide_ids)
 
-            omic1 = torch.tensor(self.omics_data_dict["rna"][self.omic_names[0]].iloc[idx])
-            omic2 = torch.tensor(self.omics_data_dict["rna"][self.omic_names[1]].iloc[idx])
-            omic3 = torch.tensor(self.omics_data_dict["rna"][self.omic_names[2]].iloc[idx])
-            omic4 = torch.tensor(self.omics_data_dict["rna"][self.omic_names[3]].iloc[idx])
-            omic5 = torch.tensor(self.omics_data_dict["rna"][self.omic_names[4]].iloc[idx])
-            omic6 = torch.tensor(self.omics_data_dict["rna"][self.omic_names[5]].iloc[idx])
+            omic1 = torch.tensor(self._omics_row(idx, case_id)[self.omic_names[0]].values.astype("float32"))
+            omic2 = torch.tensor(self._omics_row(idx, case_id)[self.omic_names[1]].values.astype("float32"))
+            omic3 = torch.tensor(self._omics_row(idx, case_id)[self.omic_names[2]].values.astype("float32"))
+            omic4 = torch.tensor(self._omics_row(idx, case_id)[self.omic_names[3]].values.astype("float32"))
+            omic5 = torch.tensor(self._omics_row(idx, case_id)[self.omic_names[4]].values.astype("float32"))
+            omic6 = torch.tensor(self._omics_row(idx, case_id)[self.omic_names[5]].values.astype("float32"))
 
             return (patch_features, omic1, omic2, omic3, omic4, omic5, omic6, label, event_time, c, clinical_data, mask)
         
@@ -725,8 +734,9 @@ class SurvivalDataset(Dataset):
             patch_features, mask = self._load_wsi_embs_from_path(self.data_dir, slide_ids)
 
             omic_list = []
+            row = self._omics_row(idx, case_id)
             for i in range(self.num_pathways):
-                omic_list.append(torch.tensor(self.omics_data_dict["rna"][self.omic_names[i]].iloc[idx]))
+                omic_list.append(torch.tensor(row[self.omic_names[i]].values.astype("float32")))
             
             return (patch_features, omic_list, label, event_time, c, clinical_data, mask)
         

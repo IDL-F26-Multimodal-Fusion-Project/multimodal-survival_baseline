@@ -12,7 +12,7 @@
 #SBATCH --array=0-39
 #SBATCH --output=logs/extract_%A_%a.out
 
-module load StdEnv/2023 python/3.11
+module load StdEnv/2023 gcc python/3.11 openslide/4.0.0 opencv/4.12.0
 source "$HOME/envs/survpath/bin/activate"     # <-- EDIT: your environment
 export HF_HOME="$HOME/hf_cache" HF_HUB_OFFLINE=1  # weights were cached on the login node
 

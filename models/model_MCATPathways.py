@@ -26,12 +26,12 @@ Chen, Richard J., et al. "Multimodal co-attention transformer for survival predi
 ###########################
 class MCATPathways(nn.Module):
     def __init__(self, fusion='concat', omic_sizes=[100, 200, 300, 400, 500, 600], n_classes=4,
-                 model_size_wsi: str='small', model_size_omic: str='small', dropout=0.25):
+                 model_size_wsi: str='small', model_size_omic: str='small', dropout=0.25, wsi_dim=1024):
         super(MCATPathways, self).__init__()
         self.fusion = fusion
         self.omic_sizes = omic_sizes
         self.n_classes = n_classes
-        self.size_dict_WSI = {"small": [1024, 256, 256], "big": [1024, 512, 384]}
+        self.size_dict_WSI = {"small": [wsi_dim, 256, 256], "big": [wsi_dim, 512, 384]}
         self.size_dict_omic = {'small': [256, 256], 'big': [1024, 1024, 1024, 256]}
         
         ### FC Layer over WSI bag

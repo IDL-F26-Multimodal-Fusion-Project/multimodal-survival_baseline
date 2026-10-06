@@ -11,7 +11,7 @@
 #SBATCH --array=0-129%20
 #SBATCH --output=logs/train_%A_%a.out
 
-module load StdEnv/2023 python/3.11
+module load StdEnv/2023 gcc python/3.11 openslide/4.0.0 opencv/4.12.0
 source "$HOME/envs/survpath/bin/activate"     # <-- EDIT: your environment
 
 read -r ID ENC STUDY REST <<< "$(python wsi_pipeline/run_wsi_baselines.py --list | awk -v id="$SLURM_ARRAY_TASK_ID" '$1==id')"
