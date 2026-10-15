@@ -92,7 +92,7 @@ See `docs/audits/phase1_audit_2026-10-15.md` for the full picture. Short version
 | Shared env | Done and documented here (`scripts/narval/env.sh`) |
 | Repo skeleton + SLURM templates | Done for the 5-cohort reproduction; LUAD/KIRC/UCEC wired in, not yet run |
 | UNI usable offline | Done and verified (loads on CPU, correct 1024-dim output) |
-| CPTAC | Not started |
+| CPTAC | Access confirmed, not yet downloaded in full -- see `docs/cptac_access.md` |
 
 ---
 # Code for Modeling Dense Multimodal Interactions Between Biological Pathways and Histology for Survival Prediction
