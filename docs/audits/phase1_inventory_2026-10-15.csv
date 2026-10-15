@@ -1,0 +1,9 @@
+cohort,n_slide_files,n_slide_patients,n_dx_slides,slide_TB,n_missing_vs_manifest,n_rna_files,n_rna_patients,n_clinical_patients,n_overlap_all3,n_deaths_overlap,features_present,oldest_scratch_file_date
+luad,541,478,541,0.37,0,601,NA (RNA files are opaque GDC UUIDs; no case-ID mapping cached locally),0 (no clinical CSV exists),NA (blocked on clinical+RNA patient mapping),NA,none,2026-10-03
+kirc,519,513,519,0.43,0,614,NA (RNA files are opaque GDC UUIDs; no case-ID mapping cached locally),0 (no clinical CSV exists),NA (blocked on clinical+RNA patient mapping),NA,none,2026-10-03
+ucec,566,505,566,0.73,0,589,NA (RNA files are opaque GDC UUIDs; no case-ID mapping cached locally),0 (no clinical CSV exists),NA (blocked on clinical+RNA patient mapping),NA,none,2026-10-04
+blca,423,NA (not re-derived; out of 3-cohort scope),423,NA (slides-only dir; not separately measured),0,0 (RNA reused from SurvPath-released CSVs, not re-downloaded),NA,413,NA (already solved via released SurvPath metadata; not re-verified),NA,none (WSI feature extraction not yet run),2026-10-04
+brca,931,NA (out of 3-cohort scope),931,NA,0,0,NA,1108,NA (already solved via released SurvPath metadata; not re-verified),NA,none,2026-10-04
+coadread,301,NA (out of 3-cohort scope),301,NA,0,0,NA,1441,NA (already solved via released SurvPath metadata; not re-verified),NA,none,2026-10-03
+hnsc,414,NA (out of 3-cohort scope),414,NA,0,0,NA,530,NA (already solved via released SurvPath metadata; not re-verified),NA,none,2026-10-04
+stad,343,NA (out of 3-cohort scope),343,NA,0,0,NA,478,NA (already solved via released SurvPath metadata; not re-verified),NA,none,2026-10-04
