@@ -1,0 +1,29 @@
+# Reference record of the package combination confirmed working on Narval (audit
+# section 9, 2026-10-15), CPU, offline. This is NOT meant to be `pip install -r`'d --
+# setup_env.sh is the actual install mechanism (it uses the Alliance wheelhouse, whose
+# package names carry a "+computecanada" build tag that only resolves on Narval).
+# Use this file to check your venv matches what was last verified working.
+#
+# From the venv ($VENV_DIR), installed by setup_env.sh via `pip install --no-index`:
+torch==2.14.1+computecanada
+torchvision==0.29.1+computecanada
+scikit-learn==1.5.2+computecanada
+scikit-survival==0.23.0+computecanada
+transformers==5.17.0+computecanada
+huggingface_hub==1.33.0+computecanada
+openslide-python==1.3.1+computecanada
+timm==1.0.29+computecanada
+einops==0.8.2+computecanada
+x-transformers==2.31.5
+nystrom-attention==0.0.14
+
+# From cluster modules (NOT in the venv -- env.sh makes these visible via PYTHONPATH
+# and `module load`; do not pip-install these into the venv, see setup_env.sh header):
+#   module scipy-stack/2026a  -> pandas==3.0.0, scipy==1.17.0, sympy==1.14.0
+#   module opencv/4.12.0      -> cv2==4.12.0
+#   module openslide/4.0.0    -> the C library openslide-python links against
+
+# Confirmed NOT needed by any script currently in this repo (features are stored as
+# .pt, not .h5; survival metrics use scikit-survival, not lifelines). If you add code
+# that needs them: h5py is available as a module (`module load h5py`); lifelines has
+# no module and would need `pip install lifelines` inside the venv.

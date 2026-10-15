@@ -1,0 +1,32 @@
+# For Goodness and Peter (off-cluster: laptop or Colab, CPU or a single GPU).
+#
+# You do not need Narval modules, a Narval account, or config/paths.env for this --
+# install plain pip packages and work from the small exported CSVs/feature files that
+# Samuel/Simbiat push to you, not the raw slides (those stay on Narval; see root
+# README "Where data lives").
+#
+#   python3 -m venv .venv && source .venv/bin/activate     # Colab: skip this line
+#   pip install -r scripts/narval/requirements-local.txt
+#
+# Notes:
+# - torch: CPU build by default. On Colab, the preinstalled GPU torch is already fine;
+#   skip this file's torch/torchvision lines there.
+# - openslide-python needs the OpenSlide C library too: `apt-get install openslide-tools`
+#   (Colab) or `brew install openslide` (Mac) before `pip install openslide-python`.
+# - lifelines is included here (Peter's Cox baselines) even though the Narval-side
+#   code uses scikit-survival instead -- use whichever is more convenient for your lane.
+torch
+torchvision
+timm
+huggingface_hub
+openslide-python
+opencv-python-headless
+pandas
+numpy
+scipy
+scikit-learn
+scikit-survival
+lifelines
+h5py
+matplotlib
+pyyaml
