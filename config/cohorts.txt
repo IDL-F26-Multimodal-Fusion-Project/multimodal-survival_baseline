@@ -1,0 +1,17 @@
+# TCGA cohorts in scope for this project, one lowercase code per line.
+# Read by wsi_pipeline/make_manifests.py, wsi_pipeline/download_slides.sh and
+# wsi_pipeline/run_wsi_baselines.py instead of a hardcoded list.
+# Lines starting with # and blank lines are ignored.
+
+# Our 3 target cohorts (slides + RNA downloaded and verified; labels not built yet)
+luad
+kirc
+ucec
+
+# Original SurvPath paper's 5 cohorts (full data released with the paper; used here as
+# a working reproduction / pipeline-validation target, not a project deliverable)
+blca
+brca
+coadread
+hnsc
+stad

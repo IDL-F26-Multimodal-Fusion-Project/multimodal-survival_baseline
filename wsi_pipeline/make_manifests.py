@@ -1,12 +1,23 @@
 """Build gdc-client manifests for every slide listed in datasets_csv/metadata/tcga_*.csv.
 Run from wsi_pipeline/:  python make_manifests.py .. manifests   (needs internet)
-GDC file names can differ in letter case from the repo's slide_id; extract_features.py maps them back."""
+GDC file names can differ in letter case from the repo's slide_id; extract_features.py maps them back.
+Cohort list comes from config/cohorts.txt (repo root), not hardcoded here -- a cohort is skipped
+with a warning if it has no datasets_csv/metadata/tcga_<cohort>.csv yet (true for luad/kirc/ucec
+until that file is built; see docs/audits/)."""
 import json, sys, os, requests, pandas as pd
 REPO = sys.argv[1] if len(sys.argv) > 1 else ".."
 OUT = sys.argv[2] if len(sys.argv) > 2 else "manifests"
 os.makedirs(OUT, exist_ok=True)
-for s in ["blca", "brca", "coadread", "hnsc", "stad"]:
-    names = sorted(pd.read_csv(f"{REPO}/datasets_csv/metadata/tcga_{s}.csv").slide_id.unique())
+
+with open(f"{REPO}/config/cohorts.txt") as f:
+    COHORTS = [line.strip() for line in f if line.strip() and not line.startswith("#")]
+
+for s in COHORTS:
+    meta_path = f"{REPO}/datasets_csv/metadata/tcga_{s}.csv"
+    if not os.path.exists(meta_path):
+        print(f"{s}: skipped, no {meta_path} yet")
+        continue
+    names = sorted(pd.read_csv(meta_path).slide_id.unique())
     hits = []
     for i in range(0, len(names), 200):
         filt = {"op": "in", "content": {"field": "file_name", "value": names[i:i+200]}}
