@@ -1,0 +1,231 @@
+case_id,vital_status,os_days,valid_os_days,event,censorship,age_years,sex,stage,grade
+C3N-01019,Alive,406,True,0,1,56.3,male,Stage IB,G3
+C3N-01022,Alive,396,True,0,1,55.3,male,Stage IIIA,G2
+C3L-02513,Alive,1666,True,0,1,74.0,male,Stage IA,G1
+C3N-01405,Alive,418,True,0,1,59.2,male,Stage IB,G3
+C3N-02142,Alive,403,True,0,1,63.4,male,Stage IB,G2
+C3L-02643,Dead,1023,True,1,0,67.9,male,Stage IIA,G2
+C3L-00412,Dead,162,True,1,0,64.6,male,Stage IIIA,G2
+C3L-00893,Alive,23,True,0,1,71.8,male,Stage IB,G1
+C3N-02572,Alive,1867,True,0,1,49.3,male,Stage IIA,G3
+C3L-00422,Alive,1916,True,0,1,35.2,female,Stage IB,G3
+C3N-02721,Alive,324,True,0,1,54.5,male,Stage IB,G2
+C3L-04037,Dead,251,True,1,0,52.0,male,Stage IIIA,G2
+C3L-04365,Alive,7,True,0,1,64.4,male,Stage IA1,G3
+C3N-00578,Dead,24,True,1,0,48.8,male,Stage IIIA,G2
+C3N-02828,Not Reported,,False,,,,female,Not Reported,G2
+C3N-00199,Alive,1721,True,0,1,65.7,male,Stage IA,G2
+C3N-02150,Alive,402,True,0,1,49.4,male,Stage IIB,G3
+C3N-01409,Alive,412,True,0,1,60.2,female,Stage IB,G2
+C3N-02153,Alive,402,True,0,1,55.4,male,Stage IIIA,G2
+C3N-02141,Alive,392,True,0,1,72.4,female,Stage IIIA,G2
+C266664,Dead,198,True,1,0,65,male,,Unknown
+C3N-01408,Alive,406,True,0,1,58.3,male,Stage IIIA,G2
+C243909,Dead,330,True,1,0,59,female,,Unknown
+C3L-00446,Dead,264,True,1,0,73.0,male,Stage IB,G3
+C3N-03238,Alive,413,True,0,1,47.6,male,Stage IIA,G2
+C3L-02350,Alive,1950,True,0,1,69.5,male,Stage IA,G2
+C3N-03205,Alive,1846,True,0,1,43.2,female,Stage IIIA,G3
+C3N-00217,Alive,668,True,0,1,59.8,female,Stage IB,G2
+C3L-03679,Alive,1721,True,0,1,71.3,male,Stage IA,G2
+C3L-03268,Alive,11,True,0,1,78.5,female,Stage IA,G1
+C3N-03074,Alive,1882,True,0,1,53.4,female,Stage IIIA,G3
+C3L-04040,Alive,23,True,0,1,77.3,male,Stage IIIA,G2
+C3N-02146,Not Reported,,False,,,69.7,female,Stage IIIA,G2
+C3N-00180,Dead,355,True,1,0,56.5,male,Stage IIIA,G3
+C3N-00547,Alive,474,True,0,1,60.8,male,Stage IIA,G2
+C3N-02715,Alive,306,True,0,1,36.8,female,Stage IIIA,G2
+C3N-02948,Alive,1084,True,0,1,67.9,male,Stage IA,G1
+C3N-02423,Alive,1790,True,0,1,70.3,male,Stage IA,G3
+C3N-02149,Alive,413,True,0,1,64.4,male,Stage IIB,G2
+C3N-02929,Dead,1076,True,1,0,58.1,male,Stage IA3,G2
+C3L-02957,Alive,57,True,0,1,56.8,female,Stage IIB,G2
+C3L-03969,Dead,205,True,1,0,76.9,male,Stage IIA,G2
+C3N-01415,Alive,792,True,0,1,71.2,male,Stage IB,G2
+C3L-04759,Alive,6,True,0,1,67.8,female,Stage II,G2
+C3N-03921,Alive,3,True,0,1,73.1,female,Stage IB,G2
+C3N-02193,Not Reported,,False,,,79.4,female,Stage IIB,G1
+C3L-00140,Alive,1802,True,0,1,70.8,male,Stage IA,G1
+C3L-02954,Dead,637,True,1,0,52.5,female,Stage IIIA,G2
+C3L-02549,Dead,447,True,1,0,69.7,male,Stage IIB,G1
+C3L-03976,Dead,301,True,1,0,65.4,male,Stage IIIA,G3
+C3L-02365,Dead,627,True,1,0,62.8,female,Stage IIB,G3
+C3N-02729,Dead,820,True,1,0,45.7,male,Stage IB,G3
+C3N-02922,Not Reported,,False,,,55.0,male,Stage IIIA,G3
+C3N-02950,Dead,1359,True,1,0,72.6,female,Stage IB,G2
+C3N-00556,Alive,394,True,0,1,69.7,male,Stage IIB,G3
+C3N-03210,Alive,1810,True,0,1,51.5,male,Stage IA3,G2
+C3L-00094,Dead,889,True,1,0,70.0,male,Stage IA,G3
+C3L-02616,Dead,244,True,1,0,63.7,male,Stage IIA,G2
+C3N-02758,Dead,1170,True,1,0,76.7,female,Stage IIIA,G2
+C3N-00959,Alive,1758,True,0,1,66.7,male,Stage IB,G2
+C3N-04157,Alive,432,True,0,1,61.6,male,Stage IIIA,G2
+C3N-00738,Not Reported,,False,,,70.9,female,Stage IA,G1
+C3N-00551,Alive,391,True,0,1,54.7,male,Stage IB,G2
+C3N-02002,Alive,355,True,0,1,76.4,male,Stage IA,G2
+C3N-01416,Alive,434,True,0,1,67.2,female,Stage IIIA,G2
+C3N-02281,Dead,1436,True,1,0,63.5,female,Stage IIA,G1
+C3L-01889,Alive,1799,True,0,1,71.7,female,Stage IB,G2
+C3N-03911,Alive,752,True,0,1,71.0,female,Stage IB,G2
+C3N-02003,Alive,353,True,0,1,56.8,male,Stage IIIA,G3
+11LU016,Dead,445,True,1,0,62.2,male,Stage IIIA,GX
+C3N-03073,Dead,1439,True,1,0,69.0,male,Stage IIIA,G3
+C3L-03463,Alive,1793,True,0,1,62.8,female,Stage IB,G2
+C3N-03212,Alive,1853,True,0,1,70.3,female,Stage IIIA,G2
+C3N-02672,Alive,1836,True,0,1,60.4,female,Stage IIB,G3
+C3N-02088,Alive,430,True,0,1,60.3,male,Stage IIB,G2
+C3N-02090,Alive,403,True,0,1,61.4,male,Stage IB,G3
+C3L-00279,Alive,606,True,0,1,72.8,female,Stage IB,G2
+C3L-02834,Alive,205,True,0,1,67.5,female,Stage IB,G2
+C3L-02165,Alive,6,True,0,1,64.8,male,Stage IIA,G2
+C3N-00737,Alive,384,True,0,1,71.4,male,Stage IA,G2
+C3N-02718,Alive,4,True,0,1,69.1,male,Stage IA,GX
+C3L-02967,Alive,1974,True,0,1,74.4,male,Stage IA2,G1
+C3N-02089,Alive,403,True,0,1,76.4,male,Stage IB,G3
+C3N-00579,Alive,477,True,0,1,67.8,male,Stage IB,G2
+C3N-02145,Alive,405,True,0,1,68.4,female,Stage IB,G2
+C3N-03765,Dead,827,True,1,0,60.9,male,Stage IA,G2
+C3N-00559,Alive,398,True,0,1,55.7,female,Stage IA,G2
+C3N-02586,Dead,30,True,1,0,74.0,male,Stage IIA,G2
+C3N-02067,Alive,1970,True,0,1,37.6,female,Stage IIIA,G2
+C3L-01924,Alive,1133,True,0,1,68.4,female,Stage IA,G2
+C3N-01410,Alive,436,True,0,1,64.2,male,Stage IIB,G3
+C3N-01023,Alive,422,True,0,1,58.2,male,Stage IIIA,G3
+C3L-00510,Alive,38,True,0,1,80.3,female,Stage IA,G1
+C3L-02560,Alive,1810,True,0,1,73.2,female,Stage IA,G2
+C3L-04033,Alive,1405,True,0,1,39.2,male,Stage IIIA,G2
+C3L-02661,Alive,8,True,0,1,59.2,male,Stage IB,G3
+C3L-04031,Alive,502,True,0,1,73.3,female,Stage IIIA,G2
+C3L-03642,Dead,1175,True,1,0,64.0,male,Stage IA3,G2
+C3N-03420,Dead,1135,True,1,0,66.1,female,Stage IIB,G1
+C3N-02152,Not Reported,,False,,,60.7,male,Stage IIB,G3
+C3N-01413,Alive,444,True,0,1,62.2,female,Stage IB,G3
+C3N-01414,Alive,820,True,0,1,58.1,male,Stage IB,G2
+C3N-03222,Alive,263,True,0,1,72.9,male,Stage IB,G2
+C3N-01419,Alive,317,True,0,1,58.7,male,Stage IB,G2
+C3N-01024,Alive,419,True,0,1,66.0,female,Stage IIB,G3
+C3N-00545,Alive,650,True,0,1,59.2,male,Stage IIIA,G2
+C3L-02601,Dead,201,True,1,0,71.5,male,Stage IIB,G2
+C3N-02240,Not Reported,,False,,,49.8,male,Stage IIB,G2
+C3N-02000,Alive,1703,True,0,1,46.3,female,Stage IIA,G2
+C3N-00175,Dead,308,True,1,0,72.5,male,Stage IB,G2
+C3L-02515,Alive,1818,True,0,1,68.6,female,Stage IIIA,G2
+C3N-02290,Dead,414,True,1,0,51.7,male,Stage IB,G2
+C3N-00560,Alive,378,True,0,1,55.8,male,Stage IIIA,G3
+C3L-02961,Alive,1800,True,0,1,70.2,female,Stage IA2,G2
+C3N-01823,Dead,351,True,1,0,63.9,male,Stage IIIA,G2
+C3N-01799,Alive,1545,True,0,1,81.3,male,Stage IIA,G2
+C3L-00001,Alive,1837,True,0,1,61.5,female,Stage IIA,G3
+C3N-01488,Alive,409,True,0,1,54.3,male,Stage IB,G3
+C3L-00263,Alive,1157,True,0,1,79.8,male,Stage IIA,G2
+C3N-01071,Alive,44,True,0,1,48.8,male,Stage IB,G2
+C3L-03717,Alive,167,True,0,1,54.3,female,Stage IA3,G1
+C3L-00913,Dead,73,True,1,0,66.7,male,Stage IIIA,G2
+C3N-01021,Alive,434,True,0,1,44.2,female,Stage IIIA,G2
+C3N-03929,Alive,33,True,0,1,51.0,male,Stage IB,G3
+C3N-02764,Alive,1808,True,0,1,66.6,male,Stage IIA,G3
+C3N-02529,Dead,849,True,1,0,79.5,female,Stage IIA,G3
+C3N-04180,Dead,709,True,1,0,71.0,female,Stage IB,G3
+C3N-02973,Alive,1916,True,0,1,78.3,male,Stage IA,G1
+C3N-02920,Not Reported,,False,,,48.9,female,Stage IIA,G3
+C3N-02155,Alive,423,True,0,1,45.4,male,Stage IIB,G3
+C3L-02958,Alive,1741,True,0,1,74.3,male,Stage IA1,G1
+C3N-02380,Alive,1932,True,0,1,56.1,male,Stage IB,G2
+C3N-03202,Dead,1305,True,1,0,68.3,male,Stage IA2,G2
+C3N-02588,Dead,1189,True,1,0,69.1,male,Stage IV,G3
+C3N-01030,Alive,443,True,0,1,56.9,male,Stage IB,G3
+C3L-02129,Alive,-6,False,0,1,55.9,male,Stage IV,G3
+C3N-01074,Dead,229,True,1,0,57.0,male,Stage IB,G3
+C3N-03054,Dead,317,True,1,0,72.9,male,Stage IA3,G2
+C3L-00368,Alive,141,True,0,1,67.4,female,Stage IA,G1
+C3N-00433,Alive,60,True,0,1,57.8,male,Stage IB,G3
+C3N-02916,Not Reported,,False,,,59.9,male,Stage IIIA,G2
+C3L-04757,Dead,1135,True,1,0,68.1,male,Stage IB,G1
+C3N-03063,Dead,783,True,1,0,62.9,male,Stage IB,G3
+C3L-01683,Dead,1046,True,1,0,77.8,male,Stage IB,G3
+C3N-00580,Alive,386,True,0,1,56.8,male,Stage IB,G2
+C3N-03080,Dead,847,True,1,0,68.0,male,Stage IIA,G3
+C3N-02923,Not Reported,,False,,,59.9,male,Stage IIA,G3
+C3N-03233,Alive,295,True,0,1,68.2,male,Stage IA,G2
+11LU035,Alive,7,True,0,1,59.3,male,Stage IA,GX
+C3L-01330,Alive,1595,True,0,1,68.7,female,Stage IA,G2
+C3N-01072,Alive,449,True,0,1,62.9,male,Stage IIIA,G3
+C3N-02421,Alive,1896,True,0,1,58.9,male,Stage IA,G3
+C3N-02192,Not Reported,,False,,,66.2,female,Stage IIA,G3
+C3N-01842,Alive,681,True,0,1,69.9,male,Stage IA,G2
+C3L-03721,Alive,1341,True,0,1,57.3,male,Stage IA,G2
+C3L-02559,Alive,1764,True,0,1,65.7,female,Stage IB,G2
+C3N-02143,Not Reported,,False,,,,male,Not Reported,G2
+C3N-01489,Alive,434,True,0,1,65.2,male,Stage IB,G3
+C3N-00169,Alive,376,True,0,1,57.5,male,Stage IB,G2
+C3N-03764,Dead,334,True,1,0,69.1,male,Stage IIB,G3
+C3L-02348,Alive,1791,True,0,1,58.3,female,Stage IIA,G2
+C3L-00093,Dead,1703,True,1,0,66.5,female,Stage IB,G2
+C3N-00546,Alive,382,True,0,1,58.8,male,Stage IIA,G3
+C3N-02237,Not Reported,,False,,,69.7,male,Stage IB,G2
+C3L-02508,Alive,1013,True,0,1,65.3,male,Stage IB,G2
+C3N-02158,Alive,423,True,0,1,54.4,female,Stage IIIA,G2
+C3N-02424,Alive,355,True,0,1,64.7,male,Stage IIIA,G3
+C3N-04382,Alive,1130,True,0,1,47.9,female,Stage IB,G3
+C3L-00009,Dead,577,True,1,0,76.6,male,Stage IA,G2
+C3N-01417,Alive,434,True,0,1,64.2,male,Stage IIA,G2
+C3N-00293,Alive,1832,True,0,1,73.3,male,Stage IB,GX
+C3N-02451,Alive,2125,True,0,1,78.2,female,Stage IIB,G2
+C3L-01890,Alive,671,True,0,1,58.2,female,Stage IA,G1
+C3L-00083,Alive,1790,True,0,1,71.5,male,Stage IB,G2
+C3L-03262,Alive,97,True,0,1,68.3,female,Stage IB,G2
+C3N-01016,Alive,428,True,0,1,56.9,male,Stage IIIA,G3
+C3N-03057,Alive,1726,True,0,1,61.4,male,Stage IIB,G2
+C3N-04173,Dead,2193,True,1,0,70.0,male,Stage IA,G2
+C3N-00167,Alive,842,True,0,1,64.5,male,Stage IIA,G2
+C3L-03271,Alive,376,True,0,1,70.7,female,Stage IB,GX
+11LU022,Alive,7,True,0,1,53.0,male,Stage IB,GX
+C3N-02230,Not Reported,,False,,,65.8,female,Stage IB,G3
+C3L-02345,Alive,1796,True,0,1,61.8,female,Stage IB,G2
+C3L-02219,Dead,931,True,1,0,77.6,male,Stage IIIA,G2
+C3N-00203,Not Reported,,False,,,72.2,male,Stage IIB,G3
+C3N-03052,Dead,791,True,1,0,63.0,male,Stage IIB,G2
+C3N-02234,Not Reported,,False,,,67.8,male,Stage IIIA,G2
+C3N-02757,Dead,1177,True,1,0,68.8,male,Stage IA,G2
+C3L-02654,Alive,34,True,0,1,70.6,female,Stage IIIA,G1
+C3N-00704,Not Reported,,False,,,68.1,female,Stage IB,G2
+C3L-03462,Dead,1509,True,1,0,61.5,male,Stage IIIA,G3
+C3N-00552,Alive,396,True,0,1,49.7,female,Stage IB,G3
+C3N-02144,Not Reported,,False,,,71.9,male,Stage IIIA,G3
+C3N-03038,Not Reported,,False,,,,male,Not Reported,G2
+C3L-00973,Alive,1435,True,0,1,76.1,male,Stage IB,G2
+C3L-03984,Alive,1086,True,0,1,59.8,male,Stage IIIA,G2
+C3N-02928,Alive,1728,True,0,1,65.0,male,Stage IIB,G3
+C3L-01862,Dead,594,True,1,0,81.7,male,Stage IIIA,G2
+C3N-00572,Alive,431,True,0,1,48.6,female,Stage IA,G2
+11LU013,Not Reported,,False,,,59.2,male,Stage IIIA,GX
+C3L-01632,Dead,717,True,1,0,60.6,female,Stage IIA,G3
+C3L-00444,Alive,1919,True,0,1,61.5,female,Stage IA,G1
+C3N-02919,Not Reported,,False,,,57.9,male,Stage IIIA,G2
+C3L-00144,Alive,578,True,0,1,58.8,male,Stage IB,G2
+C3N-02926,Alive,1896,True,0,1,50.5,female,Stage IA3,G2
+C3N-02242,Not Reported,,False,,,47.7,female,Stage IIIA,G3
+C3N-00549,Alive,791,True,0,1,58.6,male,Stage IB,G3
+C3N-02087,Dead,303,True,1,0,61.4,female,Stage IIIA,G3
+C3N-00550,Alive,401,True,0,1,52.3,female,Stage IIA,G2
+C3L-00095,Alive,1794,True,0,1,62.6,male,Stage IA,G2
+C3N-02587,Alive,1889,True,0,1,59.7,female,Stage IA,G2
+C3N-00294,Alive,1848,True,0,1,57.9,male,Stage IIB,GX
+C3L-00604,Alive,1801,True,0,1,61.1,female,Stage IIIA,G2
+C3N-02379,Dead,443,True,1,0,57.0,female,Stage IIA,G3
+C3N-03890,Alive,1,True,0,1,63.2,female,Stage IB,G2
+C3N-03225,Alive,3,True,0,1,56.9,male,Stage IIIA,G2
+C3N-04168,Alive,417,True,0,1,51.3,female,Stage IA,GX
+C3N-02433,Dead,1225,True,1,0,68.8,female,Stage IA,G2
+C3L-00080,Alive,1805,True,0,1,58.0,male,Stage IB,G2
+C3N-00574,Alive,397,True,0,1,40.7,male,Stage IB,G2
+C3N-00223,Alive,49,True,0,1,69.5,female,Stage IB,G2
+C3N-04176,Dead,289,True,1,0,63.4,female,Stage IB,G2
+C3L-02169,Alive,1867,True,0,1,56.8,male,Stage IIA,G3
+C3L-02893,Alive,455,True,0,1,72.1,female,Stage IA3,G2
+C3N-02728,Alive,13,True,0,1,54.7,male,Stage IA,G2
+C3N-02582,Dead,888,True,1,0,77.3,male,Stage IIB,G3
+C3N-02422,Dead,650,True,1,0,56.3,female,Stage IV,G3
+C3L-03726,Alive,1365,True,0,1,77.4,female,Stage IIA,G2
+C3L-01682,Alive,1799,True,0,1,78.5,female,Stage IB,G2
+C3L-03985,Alive,1745,True,0,1,67.7,male,Stage IA,G2
