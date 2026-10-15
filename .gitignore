@@ -1,12 +1,25 @@
 venv/
+venvs/
+.venv/
 data/
 features/
 results/
+results_*/
+*_repro_*/
+jobs/*/results/
+logs/
+checkpoints/
 *.svs
 *.tif
 *.h5
 *.pt
 *.pth
 *.ckpt
+*.npy
+*.safetensors
 __pycache__/
 .ipynb_checkpoints/
+
+# personal, per-machine -- see config/paths.example.env for the template
+config/paths.env
+.env*
