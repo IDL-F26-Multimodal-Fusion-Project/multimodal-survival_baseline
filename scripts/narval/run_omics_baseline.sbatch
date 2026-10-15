@@ -1,7 +1,8 @@
 #!/bin/bash
 # SurvPath omics-only baselines on one Narval A100, one array task per model (MLP, SNN, S-MLP).
 # From the repo root:
-#     sbatch --account=def-<PI> scripts/narval/run_omics_baseline.sbatch
+#     source scripts/narval/env.sh
+#     sbatch --account="$SLURM_ACCOUNT" scripts/narval/run_omics_baseline.sbatch
 # Once all three tasks finish, build the comparison table:
 #     python run_omics_baseline.py --summarize_only
 # Extra arguments are forwarded to run_omics_baseline.py, e.g. --epochs 5 or --studies blca.
@@ -16,11 +17,9 @@ set -euo pipefail
 
 MODELS=(MLP SNN S-MLP)
 MODEL=${MODELS[$SLURM_ARRAY_TASK_ID]}
-ENV_DIR="${ENV_DIR:-$HOME/envs/survpath}"
 
 cd "$SLURM_SUBMIT_DIR"
-module load StdEnv/2023 python/3.11 scipy-stack
-source "$ENV_DIR/bin/activate"
+source scripts/narval/env.sh
 
 # fail fast if the GPU isn't visible to torch
 python -c "import torch; assert torch.cuda.is_available(), 'CUDA not available'; print('GPU:', torch.cuda.get_device_name(0))"

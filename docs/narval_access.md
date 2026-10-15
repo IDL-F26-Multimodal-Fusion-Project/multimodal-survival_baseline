@@ -1,0 +1,59 @@
+# Giving Simbiat read access to Samuel's Narval data
+
+Samuel's downloaded slides, RNA files and features live under his own `/scratch` and
+`/project` space (`drwx------`, private by default). Cloning the repo does not give
+Simbiat access to any of it -- that's a separate step, below.
+
+**These commands are not run as part of any automated setup. Samuel runs them himself,
+once, after replacing the placeholders.**
+
+## Option A: ACLs on Samuel's existing folders (quicker, no data movement)
+
+Replace `<SIMBIAT_USER>` with Simbiat's actual Narval username (`whoami` run as her, or
+ask the Alliance support desk) and `<FOLDER>` with each folder to share
+(e.g. `tcga_luad`, `tcga_kirc`, `tcga_ucec`, `survpath_features`, `survpath_results`).
+
+```bash
+# 1. Let Simbiat traverse into $SCRATCH/sadeniji itself (execute-only: she still can't
+#    list or read anything directly inside it, only pass through to what's granted below).
+setfacl -m u:<SIMBIAT_USER>:--x "$SCRATCH"
+
+# 2. Grant read + traverse on one folder, recursively (r = read file contents / list a
+#    directory, X = execute only on directories, so she can walk into subfolders).
+setfacl -R -m u:<SIMBIAT_USER>:rX "$SCRATCH/<FOLDER>"
+
+# 3. Make that grant apply to files added later too (a "default" ACL), not just what
+#    exists right now -- important since slides/features keep arriving.
+setfacl -R -d -m u:<SIMBIAT_USER>:rX "$SCRATCH/<FOLDER>"
+
+# 4. Check it worked (run as Samuel or ask Simbiat to run it herself against the path):
+getfacl "$SCRATCH/<FOLDER>"
+```
+
+Repeat step 2-3 for each folder Simbiat needs (`tcga_luad`, `tcga_kirc`, `tcga_ucec`,
+`survpath_features`, `survpath_results`, and `$HOME/hf_cache` if she needs the cached
+weights directly rather than re-downloading them).
+
+To revoke later: `setfacl -R -x u:<SIMBIAT_USER> "$SCRATCH/<FOLDER>"` (and the matching
+`-d -x` for the default ACL).
+
+## Option B: move shared data to `/project` instead
+
+`/project/def-uanazodo-ab` is already a shared group space (both Samuel and Simbiat are
+in `def-uanazodo-ab`) -- anything placed there under a shared subfolder (not either
+person's private per-user folder) is readable by the whole group without any ACL step.
+Better for data meant to stay shared long-term (e.g. the eventual LUAD/KIRC/UCEC
+metadata/clinical CSVs, once built), worse for the raw slides specifically:
+`/project`'s quota (704 GB / 1000 GB used already, see the Phase 1 audit) has much less
+headroom than `/scratch` for ~1.55 TiB of slide data.
+
+A reasonable split: keep raw slides and features on Samuel's `/scratch` (Option A, ACLs),
+but put small, frequently-touched shared files -- metadata/clinical CSVs, splits, job
+results -- in a shared `/project/def-uanazodo-ab/` subfolder both of you create and use
+instead of either person's private subfolder there.
+
+## Which to use
+
+Option A for anything large (slides, features) that only needs read access from one
+other person. Option B for anything small that the whole team (including, later, anyone
+else added to the allocation) should be able to write to, not just read.

@@ -11,6 +11,13 @@ Settings follow the paper's supplement (RAdam, lr 5e-4, wd 1e-3, batch 1, DSS, 4
 in the paper: default 20 (code default), change with --epochs.
 SurvPath and MCAT are run twice: as released ("released") and with --fix_omics_alignment ("fixed").
 MOTCat is skipped: models/model_motcat.py is not in the released code.
+
+Cohort list comes from config/cohorts.txt (repo root) instead of being hardcoded, so it now
+includes luad/kirc/ucec alongside the original 5-cohort reproduction set. There is no Table 1
+reference value for luad/kirc/ucec (the paper doesn't cover them) -- --summarize prints
+"no paper ref." for those cells instead of a number, and label_file/omics_dir for them don't
+exist yet either (see docs/audits/), so --task_id will fail for those cohorts until that data
+is built. This is expected, not a bug in this script.
 """
 import argparse
 import glob
@@ -20,7 +27,9 @@ import sys
 
 import pandas as pd
 
-STUDIES = ["brca", "blca", "coadread", "hnsc", "stad"]
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+with open(os.path.join(_REPO_ROOT, "config", "cohorts.txt")) as _f:
+    STUDIES = [line.strip() for line in _f if line.strip() and not line.startswith("#")]
 ENCODERS = {"ctranspath": 768, "uni": 1024}
 
 # (table name, --modality, --fusion, alignment variant)
@@ -40,19 +49,21 @@ CONFIGS = [
     ("SurvPath", "survpath", None, "fixed"),
 ]
 
-# Table 1 (c-index, 20x, DSS): BRCA, BLCA, COADREAD, HNSC, STAD, overall
+# Table 1 (c-index, 20x, DSS), by cohort. Only covers the paper's original 5 cohorts --
+# luad/kirc/ucec have no reference value, so they are simply absent from each dict below.
+# "overall" is each model's mean across whichever of these 5 cohorts a run actually covers.
 PAPER = {
-    "ABMIL": [0.493, 0.518, 0.630, 0.580, 0.550, 0.554],
-    "AMISL": [0.500, 0.500, 0.500, 0.518, 0.506, 0.508],
-    "TransMIL": [0.530, 0.551, 0.632, 0.523, 0.544, 0.556],
-    "ABMIL (Cat)": [0.541, 0.562, 0.592, 0.580, 0.523, 0.560],
-    "ABMIL (KP)": [0.615, 0.566, 0.584, 0.566, 0.525, 0.571],
-    "AMISL (Cat)": [0.462, 0.518, 0.510, 0.478, 0.538, 0.501],
-    "AMISL (KP)": [0.533, 0.554, 0.567, 0.516, 0.552, 0.544],
-    "TransMIL (Cat)": [0.598, 0.630, 0.539, 0.542, 0.536, 0.569],
-    "TransMIL (KP)": [0.629, 0.625, 0.566, 0.515, 0.552, 0.577],
-    "MCAT": [0.652, 0.598, 0.634, 0.531, 0.557, 0.594],
-    "SurvPath": [0.655, 0.625, 0.673, 0.600, 0.592, 0.629],
+    "ABMIL": {"brca": 0.493, "blca": 0.518, "coadread": 0.630, "hnsc": 0.580, "stad": 0.550},
+    "AMISL": {"brca": 0.500, "blca": 0.500, "coadread": 0.500, "hnsc": 0.518, "stad": 0.506},
+    "TransMIL": {"brca": 0.530, "blca": 0.551, "coadread": 0.632, "hnsc": 0.523, "stad": 0.544},
+    "ABMIL (Cat)": {"brca": 0.541, "blca": 0.562, "coadread": 0.592, "hnsc": 0.580, "stad": 0.523},
+    "ABMIL (KP)": {"brca": 0.615, "blca": 0.566, "coadread": 0.584, "hnsc": 0.566, "stad": 0.525},
+    "AMISL (Cat)": {"brca": 0.462, "blca": 0.518, "coadread": 0.510, "hnsc": 0.478, "stad": 0.538},
+    "AMISL (KP)": {"brca": 0.533, "blca": 0.554, "coadread": 0.567, "hnsc": 0.516, "stad": 0.552},
+    "TransMIL (Cat)": {"brca": 0.598, "blca": 0.630, "coadread": 0.539, "hnsc": 0.542, "stad": 0.536},
+    "TransMIL (KP)": {"brca": 0.629, "blca": 0.625, "coadread": 0.566, "hnsc": 0.515, "stad": 0.552},
+    "MCAT": {"brca": 0.652, "blca": 0.598, "coadread": 0.634, "hnsc": 0.531, "stad": 0.557},
+    "SurvPath": {"brca": 0.655, "blca": 0.625, "coadread": 0.673, "hnsc": 0.600, "stad": 0.592},
 }
 
 
@@ -98,7 +109,7 @@ def summarize(args):
             out = os.path.join("results", results_name(enc, (name, modality, fusion, variant), args))
             row = {"encoder": enc, "model": name + (f" [{variant}]" if variant else "")}
             means = []
-            for i, study in enumerate(STUDIES):
+            for study in STUDIES:
                 pat = os.path.join(out, f"tcga_{study}_*_fusion_{fusion}_modality_{modality}_*", "summary.csv")
                 hits = glob.glob(pat)
                 if not hits:
@@ -106,8 +117,12 @@ def summarize(args):
                     continue
                 c = pd.read_csv(hits[0])["val_cindex"]
                 means.append(c.mean())
-                row[study] = f"{c.mean():.3f}±{c.std(ddof=0):.3f} ({PAPER[name][i]:.3f})"
-            row["overall"] = (f"{sum(means)/5:.3f} ({PAPER[name][5]:.3f})" if len(means) == 5 else "-")
+                paper_val = PAPER.get(name, {}).get(study)
+                ref = f"{paper_val:.3f}" if paper_val is not None else "no paper ref."
+                row[study] = f"{c.mean():.3f}±{c.std(ddof=0):.3f} ({ref})"
+            paper_vals = list(PAPER.get(name, {}).values())
+            paper_overall = f"{sum(paper_vals)/len(paper_vals):.3f}" if paper_vals else "no paper ref."
+            row["overall"] = f"{sum(means)/len(means):.3f} ({paper_overall})" if means else "-"
             rows.append(row)
     df = pd.DataFrame(rows)
     pd.set_option("display.width", 300)
@@ -126,7 +141,7 @@ if __name__ == "__main__":
     p.add_argument("--task_id", type=int)
     p.add_argument("--summarize", action="store_true")
     p.add_argument("--feat_dir", default=None, help="folder with the .pt files for this task's encoder")
-    p.add_argument("--feat_root", default=os.path.expandvars("$SCRATCH/survpath_features"))
+    p.add_argument("--feat_root", default=os.environ.get("FEATURES_ROOT", os.path.expandvars("$SCRATCH/survpath_features")))
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--seed", type=int, default=1)
     a = p.parse_args()

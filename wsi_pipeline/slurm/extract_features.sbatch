@@ -10,16 +10,16 @@
 #SBATCH --mem=64G
 #SBATCH --time=08:00:00
 #SBATCH --array=0-39
-#SBATCH --output=logs/extract_%A_%a.out
+#SBATCH --output=slurm_logs/%x_%A_%a.out
+set -euo pipefail
 
-module load StdEnv/2023 gcc python/3.11 openslide/4.0.0 opencv/4.12.0
-source "$HOME/envs/survpath/bin/activate"     # <-- EDIT: your environment
-export HF_HOME="$HOME/hf_cache" HF_HUB_OFFLINE=1  # weights were cached on the login node
+cd "$SLURM_SUBMIT_DIR"
+source scripts/narval/env.sh
 
 cd wsi_pipeline
 python extract_features.py \
-    --slide_dir "$SCRATCH/tcga_wsi" \
-    --out_dir "$SCRATCH/survpath_features" \
+    --slide_dir "$SLIDES_ROOT" \
+    --out_dir "$FEATURES_ROOT" \
     --repo_dir .. \
     --encoders ctranspath uni \
     --num_chunks 40 --chunk_id "$SLURM_ARRAY_TASK_ID" \

@@ -1,6 +1,98 @@
 ﻿# 11-785 Project: Generalizable Multimodal Cancer Survival Prediction
 
-This repo builds on SurvPath (Jaume et al., CVPR 2024, https://github.com/mahmoodlab/SurvPath), released under GPLv3. Original README below.
+This is an 11-785 (IDL) team project: predicting overall survival for three TCGA cancer
+cohorts -- **LUAD** (lung), **KIRC** (kidney), **UCEC** (uterine) -- from three data types per
+patient: a diagnostic whole-slide image, bulk RNA-seq, and clinical data. It builds on
+SurvPath (Jaume et al., CVPR 2024, https://github.com/mahmoodlab/SurvPath), released under
+GPLv3; the original SurvPath README is kept below this section. We evaluate with
+hospital-held-out 5-fold cross-validation and later test on CPTAC. Due Dec 5, 2026.
+
+*Last updated: 2026-10-15.*
+
+## Start here
+
+**(a) On Narval** (Samuel, Simbiat -- the only two with cluster access), 5 steps:
+```bash
+git clone git@github.com:IDL-F26-Multimodal-Fusion-Project/multimodal-survival_baseline.git
+cd multimodal-survival_baseline
+cp config/paths.example.env config/paths.env   # then edit PROJ to your clone path
+bash scripts/narval/setup_env.sh                # one-time: builds the venv (~15 min)
+source scripts/narval/env.sh                    # every session, before anything else
+```
+Then see `docs/narval_access.md` to get read access to Samuel's scratch/project data, and
+`wsi_pipeline/README.md` for the slide -> features -> training pipeline.
+
+**(b) Off-cluster** (Goodness, Peter -- laptop or Colab), 3 steps:
+```bash
+git clone git@github.com:IDL-F26-Multimodal-Fusion-Project/multimodal-survival_baseline.git
+cd multimodal-survival_baseline
+pip install -r scripts/narval/requirements-local.txt
+```
+You work on small exported CSVs/features that Samuel or Simbiat push to you, not the raw
+slides (see "Where data lives" below). Request compute or data work through `jobs/`.
+
+## Repo map
+
+| Folder | What's here | Owner lane |
+|---|---|---|
+| `config/` | path and cohort config, shared by every script | shared |
+| `main.py`, `models/`, `utils/`, `datasets/`, `custom_optims/` | SurvPath training code: entrypoint, model zoo, training loop, dataset loader, optimizers | Samuel (fusion model), Goodness (attention-MIL) |
+| `wsi_pipeline/` | slide download, tiling, CTransPath/UNI feature extraction, WSI baseline training | Goodness |
+| `datasets_csv/` | clinical, metadata, RNA and pathway-composition CSVs | Simbiat (RNA/clinical), Peter (labels) |
+| `splits/` | site-held-out 5-fold CV splits | Peter |
+| `manifests/` | GDC file manifests (slides + RNA) per cohort | Samuel, Simbiat |
+| `scripts/` | SurvPath's original per-model shell launchers, plus `scripts/narval/` (environment setup) | shared |
+| `slurm/` | generic SLURM job templates (`gpu.sbatch`, `cpu.sbatch`) | Samuel, Simbiat |
+| `jobs/` | job-request handoff for Goodness/Peter (see `jobs/README.md`) | shared |
+| `docs/` | setup and reference docs, including audit reports | shared |
+| `slurm_logs/` | raw SLURM job output (gitignored contents) | whoever submits |
+| `support/` | the SurvPath paper figure | n/a |
+
+## Where data lives
+
+Nothing in this list is in git -- `.gitignore` excludes slides, features, checkpoints and
+results. Paths are environment variables, set in `config/paths.env` (your own copy; see
+`config/paths.example.env`) and loaded by `source scripts/narval/env.sh`.
+
+| Variable | What it holds | Who can read it |
+|---|---|---|
+| `SLIDES_ROOT` | raw `.svs` slides (LUAD/KIRC/UCEC + the 5-cohort SurvPath reproduction) | Samuel, Simbiat (Narval only) |
+| `RNA_ROOT` | raw RNA-seq STAR-Counts `.tsv` files | Samuel, Simbiat |
+| `FEATURES_ROOT` | extracted CTransPath/UNI patch features | Samuel, Simbiat |
+| `RESULTS_ROOT` | training results, summary CSVs | Samuel, Simbiat; Goodness/Peter get copies pushed via `jobs/` |
+| `HF_HOME` | cached UNI/CTransPath weights (offline after first download) | Samuel, Simbiat |
+
+Narval access to Samuel's files is a **separate permission step**, not something cloning
+the repo gives you -- see `docs/narval_access.md`.
+
+## Conventions everyone must follow
+
+- `censorship = 1 - event`: **`censorship == 0` means the death was observed**; `censorship == 1` means censored (alive / lost to follow-up).
+- `case_id` = the first 12 characters of the TCGA barcode (one per patient).
+- `site` (tissue source site) = barcode characters 6-7; folds are held out by site, not randomly.
+- Survival time is in **months**.
+
+## How to submit work
+
+- Work on a branch named for your lane (e.g. `samuel/...`, `goodness/...`), open a pull
+  request against `main`. Never commit directly to `main`.
+- Narval-side changes: validate with `bash -n` and `sbatch --test-only` before asking
+  Samuel/Simbiat to actually run anything.
+- Off-cluster work that needs Narval compute or data: open a request in `jobs/` (see
+  `jobs/README.md`) instead of asking over chat, so it's tracked.
+
+## Current status
+
+See `docs/audits/phase1_audit_2026-10-15.md` for the full picture. Short version:
+
+| Deliverable | Status |
+|---|---|
+| All TCGA diagnostic slides present and verified | Done (LUAD/KIRC/UCEC: 541/519/566 slides, 0 missing vs. manifest) |
+| Manifest joining slides/RNA/clinical | **Not started** -- no clinical/metadata CSV exists yet for LUAD/KIRC/UCEC |
+| Shared env | Done and documented here (`scripts/narval/env.sh`) |
+| Repo skeleton + SLURM templates | Done for the 5-cohort reproduction; LUAD/KIRC/UCEC wired in, not yet run |
+| UNI usable offline | Done and verified (loads on CPU, correct 1024-dim output) |
+| CPTAC | Not started |
 
 ---
 # Code for Modeling Dense Multimodal Interactions Between Biological Pathways and Histology for Survival Prediction

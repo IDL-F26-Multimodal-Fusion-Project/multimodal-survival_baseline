@@ -1,0 +1,20 @@
+owner: peter
+date: "2026-10-15"
+lane: survival-labels-folds-eval
+title: Cox proportional-hazards baseline, BLCA, DSS endpoint
+description: >
+  Fit a Cox PH model (age, is_female, stage) on BLCA as a simple non-deep-learning
+  reference point for the SurvPath comparison table. BLCA is used here only because
+  it already has a clinical+metadata CSV in this repo; the same script should run
+  unchanged on LUAD/KIRC/UCEC once their metadata/clinical CSVs exist (see
+  docs/audits/ for that gap).
+inputs:
+  - datasets_csv/clinical_data/tcga_blca_clinical.csv
+  - datasets_csv/metadata/tcga_blca.csv
+outputs:
+  - jobs/2026-10-15_peter_cox_baseline_blca/results/cox_summary_blca.csv
+script: jobs/2026-10-15_peter_cox_baseline_blca/cox_baseline.py
+compute: cpu
+estimated_runtime: "< 5 min"
+status: requested
+slurm_job_id: null
