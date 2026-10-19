@@ -1,0 +1,17 @@
+owner: Goodness
+date: 2026-10-19
+lane: slide pipeline                   # FIX: copy the lane name style from the worked example
+title: Tile and embed TCGA-LUAD diagnostic slides with UNI
+description: >
+  Segments tissue, cuts 256x256 tiles at 20x, embeds each tile with UNI, and saves one
+  tensor per slide. Tested locally on 7 LUAD slides with ResNet-50. Slides with no
+  pixel-size metadata are skipped and printed as ERROR in the log.
+inputs:
+  - $SLIDES_ROOT/tcga_luad/slides      # on Narval, outside the repo (check this path)
+outputs:
+  - $FEATURES_ROOT/uni/pt_files        # one <slide>.pt per slide, plus a qc/ folder of pictures
+script: wsi_pipeline/tile_embed/embed_slides.py
+compute: gpu
+estimated_runtime: unknown, a few hours split over 20 array tasks (my guess, not measured)
+status: requested
+slurm_job_id: ""
