@@ -88,7 +88,7 @@ See `docs/audits/phase1_audit_2026-10-15.md` for the full picture. Short version
 | Deliverable | Status |
 |---|---|
 | All TCGA diagnostic slides present and verified | Done (LUAD/KIRC/UCEC: 541/519/566 slides, 0 missing vs. manifest) |
-| Manifest joining slides/RNA/clinical | **Not started** -- no clinical/metadata CSV exists yet for LUAD/KIRC/UCEC |
+| Manifest joining slides/RNA/clinical | Done -- frozen patient table + per-cohort metadata/clinical CSVs for LUAD/KIRC/UCEC (461/508/501 final patients); see `docs/patient_join.md` |
 | Shared env | Done and documented here (`scripts/narval/env.sh`) |
 | Repo skeleton + SLURM templates | Done for the 5-cohort reproduction; LUAD/KIRC/UCEC wired in, not yet run |
 | UNI usable offline | Done and verified (loads on CPU, correct 1024-dim output) |
