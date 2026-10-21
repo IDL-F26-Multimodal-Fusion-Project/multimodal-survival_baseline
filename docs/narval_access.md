@@ -4,6 +4,45 @@ Samuel's downloaded slides, RNA files and features live under his own `/scratch`
 `/project` space (`drwx------`, private by default). Cloning the repo does not give
 Simbiat access to any of it -- that's a separate step, below.
 
+## Current grants (as of 2026-10-21)
+
+Every folder this project actually uses on `/scratch/sadeniji`, and nothing else.
+`joyinola` (Simbiat) is already a member of the `def-uanazodo-ab` group, so `/project`
+needed no change -- there's no dedicated project-space folder for this project anyway
+(data lives on scratch; see `config/paths.env`).
+
+| Path | Access | What it's for |
+|---|---|---|
+| `/scratch/sadeniji` | `--x` (traversal only) | lets `joyinola` reach anything granted below |
+| `tcga_luad/`, `tcga_kirc/`, `tcga_ucec/` | read (`rX` + default) | our 3 target cohorts: slides + RNA |
+| `tcga_blca/`, `tcga_brca/`, `tcga_coadread/`, `tcga_hnsc/`, `tcga_stad/` | read (`rX` + default) | SurvPath 5-cohort reproduction: slides |
+| `tcga_wsi/` | read (`rX` + default) | WSI-reproduction pipeline's slide root (empty until `wsi_pipeline/download_slides.sh` runs) |
+| `survpath_results/` (= the repo's `results` symlink target) | read (`rX` + default) | training results |
+| `cptac_test/` | read (`rX` + default) | 6 CPTAC DICOM test slides from the access check |
+| `tcga_cdr_cache/` | read (`rX` + default) | cached TCGA-CDR source file |
+| `data_prep_cache/` | read (`rX` + default) | cached intermediate RNA matrices (regenerable, saves a re-read) |
+| `gdc_*.log` (10 files) | read (`r`) | GDC download logs, one per cohort/data-type |
+| `idl_exports/` | read-write (`rwX` + default for both `joyinola` and `sadeniji`) | off-cluster export folder for Goodness/Peter |
+| `idl_shared/` | read-write (`rwX` + default for both) | general shared working folder (created for this grant, was empty before) |
+| `survpath_features/` (= `FEATURES_ROOT`) | read-write (`rwX` + default for both) | extracted patch features, both of us write here (created for this grant, was empty before) |
+
+**Deliberately not granted:** `$HOME` and anything in it (repo clone, `~/envs`,
+`~/hf_cache` -- UNI's license requires each person to register separately, `~/.ssh`,
+`~/bin`); `$SCRATCH/venvs/idc` and `$SCRATCH/venvs/tools` (throwaway tool environments
+-- Simbiat rebuilds her own per the scripts' own setup instructions, same pattern as
+`envs`/`venv` generally); anything from other work (`ictc*`, `smoke_checkpoints*`,
+`ct_rate*`, `ct_clip_src`, `hw2p2`, `malaria_fp_analysis`, `Practicum_Main_Project`,
+`yolov12`, `Notebooks`, `outputs_preFIX_backup*`, `diagnostic_results`, `nltk_data`,
+bare `envs`/`venv`, `logs`); `weights/` (empty, unreferenced by any config path).
+
+**Test commands for Simbiat**, to confirm the grants actually work from her account
+(use the direct `/scratch/sadeniji/...` path, not `~sadeniji/...` -- that would route
+through Samuel's home directory, which is never granted):
+```bash
+ls /scratch/sadeniji/tcga_luad                          # read: should list slide/rna subfolders
+touch /scratch/sadeniji/idl_shared/simbiat_test.txt     # write: should succeed
+```
+
 **These commands are not run as part of any automated setup. Samuel runs them himself,
 once, after replacing the placeholders.**
 
