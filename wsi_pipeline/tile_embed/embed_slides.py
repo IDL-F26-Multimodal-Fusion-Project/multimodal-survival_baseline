@@ -81,7 +81,7 @@ def load_encoder(name, weights, device):
     elif name == "uni":
         import timm                                                # model library
         # reads UNI from the Hugging Face cache; set HF_HUB_OFFLINE=1 and HF_HOME on Narval
-        model = timm.create_model("hf-hub:MahmoodLab/UNI", pretrained=True, init_values=1e-5, dynamic_img_size=True)
+        model = timm.create_model("hf-hub:MahmoodLab/uni", pretrained=True, init_values=1e-5, dynamic_img_size=True)
         dim = 1024                                                 # size of the output
     else:
         raise ValueError("encoder must be resnet50 or uni")        # anything else is a typo
@@ -140,9 +140,11 @@ def main():
     ap.add_argument("--batch", type=int, default=64)               # tiles per GPU batch
     ap.add_argument("--threads", type=int, default=4)              # tile-reading threads
     ap.add_argument("--max-tiles", type=int, default=None)         # cap per slide, for quick tests
-    ap.add_argument("--limit", type=int, default=None)             # only the first N slides, for quick tests
-    ap.add_argument("--shard", type=int, default=0)                # for SLURM arrays: which part am I
-    ap.add_argument("--num-shards", type=int, default=1)           # for SLURM arrays: how many parts
+    ap.add_argument("--limit", type=int, default=None) 
+    ap.add_argument("--shard", type=int, default=int(os.environ.get("SLURM_ARRAY_TASK_ID", 0))) # 
+    ap.add_argument("--num-shards", type=int, default=int(os.environ.get("SLURM_ARRAY_TASK_COUNT", 1)))            # only the first N slides, for quick tests
+    # ap.add_argument("--shard", type=int, default=0)                # for SLURM arrays: which part am I
+    # ap.add_argument("--num-shards", type=int, default=1)           # for SLURM arrays: how many parts
     a = ap.parse_args()                                            # read them
     device = "cuda" if torch.cuda.is_available() else "cpu"        # GPU if available
     out_dir = Path(a.out_dir)                                      # output folder as a path
