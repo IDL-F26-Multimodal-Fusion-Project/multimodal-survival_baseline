@@ -4,7 +4,7 @@
 # Pilot first (one chunk):     sbatch --array=0 wsi_pipeline/slurm/extract_features.sbatch
 # Re-submitting is safe: finished slides are skipped.
 #SBATCH --job-name=survpath_feats
-#SBATCH --account=def-uanazodo-ab
+#SBATCH --account=rpp-uanazodo
 #SBATCH --gpus-per-node=a100:1
 #SBATCH --cpus-per-task=12
 #SBATCH --mem=64G
