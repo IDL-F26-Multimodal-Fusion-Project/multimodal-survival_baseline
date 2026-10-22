@@ -23,8 +23,13 @@ needed no change -- there's no dedicated project-space folder for this project a
 | `data_prep_cache/` | read (`rX` + default) | cached intermediate RNA matrices (regenerable, saves a re-read) |
 | `gdc_*.log` (10 files) | read (`r`) | GDC download logs, one per cohort/data-type |
 | `idl_exports/` | read-write (`rwX` + default for both `joyinola` and `sadeniji`) | off-cluster export folder for Goodness/Peter |
-| `idl_shared/` | read-write (`rwX` + default for both) | general shared working folder (created for this grant, was empty before) |
-| `survpath_features/` (= `FEATURES_ROOT`) | read-write (`rwX` + default for both) | extracted patch features, both of us write here (created for this grant, was empty before) |
+| `idl_shared/` (incl. `idl_shared/features/` = `FEATURES_ROOT`, since 2026-10-22) | read-write (`rwX` + default for both) | general shared working folder; extracted patch features now live here too, under the existing grant -- no separate ACL needed |
+
+`survpath_features/` was the old `FEATURES_ROOT` location (moved to `idl_shared/features/`
+on 2026-10-22, see `config/paths.example.env`). It was empty when the grant below was
+made and is now unused -- its read-write grant from that date is still in place but
+pointless; fine to leave (nothing writes there anymore) or remove with
+`setfacl -R -x u:joyinola "$SCRATCH/survpath_features"` next time you're touching ACLs.
 
 **Deliberately not granted:** `$HOME` and anything in it (repo clone, `~/envs`,
 `~/hf_cache` -- UNI's license requires each person to register separately, `~/.ssh`,
@@ -50,7 +55,7 @@ once, after replacing the placeholders.**
 
 Replace `<SIMBIAT_USER>` with Simbiat's actual Narval username (`whoami` run as her, or
 ask the Alliance support desk) and `<FOLDER>` with each folder to share
-(e.g. `tcga_luad`, `tcga_kirc`, `tcga_ucec`, `survpath_features`, `survpath_results`).
+(e.g. `tcga_luad`, `tcga_kirc`, `tcga_ucec`, `idl_shared`, `survpath_results`).
 
 ```bash
 # 1. Let Simbiat traverse into $SCRATCH/sadeniji itself (execute-only: she still can't
@@ -70,8 +75,8 @@ getfacl "$SCRATCH/<FOLDER>"
 ```
 
 Repeat step 2-3 for each folder Simbiat needs (`tcga_luad`, `tcga_kirc`, `tcga_ucec`,
-`survpath_features`, `survpath_results`, and `$HOME/hf_cache` if she needs the cached
-weights directly rather than re-downloading them).
+`idl_shared` (covers features), `survpath_results`, and `$HOME/hf_cache` if she needs
+the cached weights directly rather than re-downloading them).
 
 To revoke later: `setfacl -R -x u:<SIMBIAT_USER> "$SCRATCH/<FOLDER>"` (and the matching
 `-d -x` for the default ACL).

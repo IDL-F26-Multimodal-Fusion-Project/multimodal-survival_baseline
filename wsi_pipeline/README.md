@@ -70,7 +70,7 @@ sbatch --account="$SLURM_ACCOUNT" --array=1-39 wsi_pipeline/slurm/extract_featur
 ```
 - If `def-uanazodo-ab` is slow to schedule, try `--account=rpp-uanazodo` instead.
 - Each slide is patched once (Otsu tissue mask, 256×256 at 20×; 40× slides are read at 512 px and downsampled), then fed to both encoders.
-- Output: `$FEATURES_ROOT/{ctranspath,uni}/pt_files/<slide_id>.pt` plus patch `coords/` (`$FEATURES_ROOT` from `config/paths.env`, default `$SCRATCH/survpath_features`).
+- Output: `$FEATURES_ROOT/{ctranspath,uni}/pt_files/<slide_id>.pt` plus patch `coords/` (`$FEATURES_ROOT` from `config/paths.env`, default `$SCRATCH/idl_shared/features` -- shared read-write with Simbiat).
 - Re-submitting skips finished slides. Failed slides are printed as `FAILED` and are retried on the next submission.
 - Sanity check when done: `ls $FEATURES_ROOT/uni/pt_files | wc -l` should be about 2,411 for the 5 original cohorts (more once LUAD/KIRC/UCEC slides are included).
 
