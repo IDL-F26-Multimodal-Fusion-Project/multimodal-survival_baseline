@@ -1,0 +1,26 @@
+owner: Samuel
+date: 2026-10-22
+lane: slide pipeline
+title: Extract UNI and ResNet-50 tile features for LUAD, KIRC and UCEC
+description: >
+  Full-cohort feature extraction using the embed_slides.py pipeline, following the
+  measurements in docs/extraction_plan.md. LUAD is the priority (midterm report due
+  2026-10-23), so LUAD UNI is submitted first and verified the moment it finishes,
+  before the other three jobs are checked. Each (cohort, encoder) pair is submitted
+  as its own SLURM array job via run.sh <cohort> <encoder> <n_tasks>; array sizes
+  (18/18/30/9 tasks) were chosen to keep each array task well under the 3-hour
+  per-task time limit given the measured ~130 s/slide (UNI) and ~48 s/slide
+  (ResNet-50) throughput.
+inputs:
+  - $SLIDES_ROOT/tcga_luad/slides
+  - $SLIDES_ROOT/tcga_kirc/slides
+  - $SLIDES_ROOT/tcga_ucec/slides
+  - $SCRATCH/idl_shared/weights/resnet50_imagenet.pth
+outputs:
+  - $FEATURES_ROOT/uni/pt_files        # LUAD, KIRC, UCEC slides, one <slide_id>.pt each
+  - $FEATURES_ROOT/resnet50/pt_files   # LUAD slides only, one <slide_id>.pt each
+script: jobs/2026-10-22_samuel_tcga_extract/run.sh
+compute: gpu
+estimated_runtime: "~1-1.1h/task for UNI, ~0.8h/task for ResNet-50 (measured, see docs/extraction_plan.md); real wall time also depends on per-account array concurrency, not independently verified"
+status: running
+slurm_job_id: "luad-uni=6779278, kirc-uni=6779303, ucec-uni=6779310, luad-resnet50=6779315"

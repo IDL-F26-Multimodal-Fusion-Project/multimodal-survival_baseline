@@ -94,3 +94,45 @@ Open questions / things not independently verified in this task, flagged rather 
 2. KIRC/UCEC per-slide tile counts (assumed similar to LUAD's measured average).
 3. Real queue wait when requesting many GPUs at once across 4 simultaneous jobs (not tested;
    the 18.3-hour worst-case serial estimate does not depend on this).
+
+## Update 2026-10-22: real production run (samuel/extraction-run)
+
+Full LUAD-uni (18 tasks), KIRC-uni (18 tasks), UCEC-uni (30 tasks) and LUAD-resnet50 (9 tasks)
+were run (jobs 6779278, 6779303, 6779310, 6779315). All SLURM tasks COMPLETED with exit code
+0:0 -- no array-concurrency problem was ever hit in practice: all 18 LUAD-uni tasks, for
+example, started running immediately and concurrently, so the "assumed 8-task cap" above did
+not bind (open question 1 above is effectively resolved: no hard concurrency cap of 8 applies
+here, at least not under the cluster conditions seen today).
+
+Real per-cohort throughput, computed from slurm_logs tile counts and sacct Elapsed time (not
+estimated):
+
+| Cohort/encoder | Slides | Total tiles | Avg tiles/slide | Compute-seconds (sum of task elapsed) | s/slide | tiles/sec | Real wall time (slowest task) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| KIRC uni | 519 | 6,302,228 | 12,143 | 75,938 | 146.3 | 83.0 | 1.32 h |
+| UCEC uni | 566 | 9,057,893 | 16,003 | 94,693 | 167.3 | 95.7 | 1.03 h |
+
+For comparison, the original plan assumed ~11,500 tiles/slide (measured on LUAD only) and 130.3
+s/slide for UNI. KIRC came in close to that assumption (12,143 tiles/slide, 146.3 s/slide).
+UCEC did not: real UCEC slides average ~16,000 tiles/slide, about 39% more than assumed, and
+run at 167.3 s/slide -- confirming the open question flagged above (KIRC/UCEC assumed similar
+to LUAD) was right to flag, and that UCEC specifically needed more array tasks than a
+LUAD-based estimate would have suggested. In practice this run used 30 tasks for UCEC (vs. the
+4 tasks the original under-measured plan would have computed), which is why it finished in
+~1.03h real wall time per task rather than risking a 6h timeout.
+
+Both jobs finished well within their 3-hour `--time` budget (actual: 1.32h and 1.03h for the
+slowest task in each job).
+
+### Missing-slide gap (same for both encoders, same for KIRC/UCEC verification pending)
+
+LUAD UNI and LUAD ResNet-50 both came back with exactly the same 9 missing slide_ids out of
+523 expected (514 present and valid), all failing with `ValueError: pixel size unknown` inside
+`wsi_pipeline/tile_embed/embed_slides.py`'s `get_mpp()` -- these 9 `.svs` files have neither
+`openslide.mpp-x` nor `aperio.AppMag` metadata, and `get_mpp()` has no fallback (unlike the
+older `wsi_pipeline/extract_features.py`, whose `base_magnification()` defaults to 40x when
+metadata is missing). This is a real, reproducible pipeline gap, not a SLURM failure -- the
+jobs completed cleanly, these 9 slides are just silently skipped per-slide. No magnification
+value was assumed to patch around it, per the "never guess a value" rule -- flagging for the
+team rather than silently fixing it with an assumed default. KIRC/UCEC verification (in
+progress) will show whether the same gap appears there.
