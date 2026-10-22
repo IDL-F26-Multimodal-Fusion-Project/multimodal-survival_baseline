@@ -11,7 +11,7 @@ Output (names match datasets_csv/metadata slide_id, so the repo can load them di
 Slides already done for every encoder are skipped, so jobs can be resubmitted safely.
 
 Usage (one SLURM array task = one chunk of the slide list):
-    python extract_features.py --slide_dir $SCRATCH/tcga_wsi --out_dir $SCRATCH/survpath_features \
+    python extract_features.py --slide_dir $SCRATCH/tcga_wsi --out_dir $SCRATCH/idl_shared/features \
         --repo_dir ~/multimodal-survival_baseline --encoders ctranspath uni \
         --num_chunks 40 --chunk_id $SLURM_ARRAY_TASK_ID
 """

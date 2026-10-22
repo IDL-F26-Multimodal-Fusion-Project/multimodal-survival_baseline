@@ -141,7 +141,7 @@ if __name__ == "__main__":
     p.add_argument("--task_id", type=int)
     p.add_argument("--summarize", action="store_true")
     p.add_argument("--feat_dir", default=None, help="folder with the .pt files for this task's encoder")
-    p.add_argument("--feat_root", default=os.environ.get("FEATURES_ROOT", os.path.expandvars("$SCRATCH/survpath_features")))
+    p.add_argument("--feat_root", default=os.environ.get("FEATURES_ROOT", os.path.expandvars("$SCRATCH/idl_shared/features")))
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--seed", type=int, default=1)
     a = p.parse_args()
