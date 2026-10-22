@@ -3,26 +3,37 @@ needs) and random (for the random-split ablation).
 
 Reads manifests/patient_table_v1.csv's in_final_cohort rows for each cohort (cross-
 checked against datasets_csv/metadata/tcga_<c>.csv), and writes:
-  - splits/5foldcv/tcga_<c>/splits_{0..4}.csv -- StratifiedGroupKFold(n_splits=5,
-    shuffle=True, random_state=1), groups=site, y=os_event. No site is ever split
-    across train/val within a fold. KIRC's two biggest sites (BP, B0) each end up
-    filling most of their own fold -- expected, not a bug.
+  - splits/5foldcv/tcga_<c>/splits_{0..4}.csv -- a deterministic greedy, death-balancing
+    assignment of whole sites to folds (see make_site_held_out_folds). No site is ever
+    split across train/val within a fold.
   - splits/5foldcv_random/tcga_<c>/splits_{0..4}.csv -- StratifiedKFold(n_splits=5,
-    shuffle=True, random_state=1) on os_event, no grouping.
+    shuffle=True, random_state=1) on os_event, no grouping. Unaffected by the greedy
+    change above.
 Both in the existing blca/.../stad CSV format exactly (`train`, `val` columns of
 case_id, val NaN-padded to train's length) so datasets/dataset_survival.py's
 return_splits loads them unchanged.
 
+An earlier version used StratifiedGroupKFold(groups=site, y=os_event) for the
+site-held-out folds. Replaced: StratifiedGroupKFold balances event *rate* per fold, not
+fold *size* -- with a handful of sites dominating patient counts (e.g. KIRC's BP=139,
+B0=105 of 508 patients), it packed one KIRC fold down to 4 patients and 0 deaths, an
+undefined c-index. The greedy assignment below balances death *count* directly, which
+is what the eventual c-index precision actually depends on.
+
 Fails loudly (AssertionError) if: a site is shared between train/val in a site-held-out
 fold; a final-cohort patient isn't in val exactly once and train exactly 4 times across
-the 5 folds of a split set; a patient outside the final cohort appears anywhere.
+the 5 folds of a split set; a patient outside the final cohort appears anywhere. Also
+requires every site-held-out fold to have >=10% of the cohort's patients and >=10 deaths
+in val; a cohort that can't meet this prints its (single, deterministic) greedy
+assignment and its per-fold table, and is skipped -- no 5foldcv files are written for it
+-- rather than silently shipping a degenerate fold.
 
 Also writes docs/folds.md: per cohort, per fold, val patients/deaths/sites and the
-death share, flagging any fold with <15 val deaths (noisy c-index). docs/folds.md is
-always regenerated from whatever split CSVs exist on disk (not just the cohorts this
-run processed), so running on a subset of cohorts (e.g. just luad, to unblock training
-before kirc/ucec are done) still produces a complete, consistent doc for what's actually
-been generated so far.
+death share, flagging any fold with <15 val deaths (noisier c-index than the >=10
+hard minimum, but still worth flagging). docs/folds.md is always regenerated from
+whatever split CSVs exist on disk (not just the cohorts this run processed), so running
+on a subset of cohorts (e.g. just luad, to unblock training before kirc/ucec are done)
+still produces a complete, consistent doc for what's actually been generated so far.
 
 Usage (from repo root):
     source scripts/narval/env.sh
@@ -32,8 +43,9 @@ Usage (from repo root):
 import os
 import sys
 
+import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
+from sklearn.model_selection import StratifiedKFold
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import MANIFEST_DIR, REPO_ROOT  # noqa: E402
@@ -41,7 +53,9 @@ from common import MANIFEST_DIR, REPO_ROOT  # noqa: E402
 COHORTS = ["luad", "kirc", "ucec"]
 N_SPLITS = 5
 SEED = 1
-MIN_VAL_DEATHS = 15
+MIN_VAL_DEATHS = 15  # docs/folds.md warning threshold (softer than the hard minimum below)
+MIN_FOLD_PATIENT_SHARE = 0.10
+MIN_FOLD_DEATHS = 10
 
 
 def load_cohort_patients(cohort, patient_table):
@@ -70,22 +84,85 @@ def write_fold_csv(path, train_ids, val_ids):
     df.to_csv(path)
 
 
-def make_site_held_out_folds(cohort, cohort_df):
+def greedy_site_assignment(cohort_df):
+    """Deterministic greedy: sort whole sites by (deaths desc, patients desc, site code
+    asc), then drop each site into the fold currently lowest on (deaths, patients,
+    fold index). Returns per-fold index lists (into cohort_df) and a per-fold
+    (n_patients, n_deaths, n_sites, share) stats table."""
     case_ids = cohort_df["case_id"].to_numpy()
     sites = cohort_df["site"].to_numpy()
     y = cohort_df["os_event"].to_numpy()
+    n_total = len(case_ids)
 
-    skf = StratifiedGroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=SEED)
-    folds = list(skf.split(case_ids, y, groups=sites))
+    site_to_indices = {}
+    for i, s in enumerate(sites):
+        site_to_indices.setdefault(s, []).append(i)
 
+    site_order = sorted(
+        site_to_indices,
+        key=lambda s: (-int(y[site_to_indices[s]].sum()), -len(site_to_indices[s]), s),
+    )
+
+    fold_indices = [[] for _ in range(N_SPLITS)]
+    fold_deaths = [0] * N_SPLITS
+    fold_patients = [0] * N_SPLITS
+
+    for site in site_order:
+        idxs = site_to_indices[site]
+        n_deaths = int(y[idxs].sum())
+        n_patients = len(idxs)
+        best_fold = min(range(N_SPLITS), key=lambda f: (fold_deaths[f], fold_patients[f], f))
+        fold_indices[best_fold].extend(idxs)
+        fold_deaths[best_fold] += n_deaths
+        fold_patients[best_fold] += n_patients
+
+    stats = [
+        (fold_patients[i], fold_deaths[i], len({sites[j] for j in fold_indices[i]}),
+         fold_patients[i] / n_total if n_total else 0.0)
+        for i in range(N_SPLITS)
+    ]
+    return fold_indices, stats
+
+
+def print_fold_table(cohort, stats):
+    print(f"{cohort}: greedy site-held-out assignment (fold, val patients, val deaths, val sites, share):")
+    for i, (n_patients, n_deaths, n_sites, share) in enumerate(stats):
+        print(f"  fold {i}: {n_patients:>4} patients, {n_deaths:>4} deaths, {n_sites:>3} sites, {share:>6.1%}")
+
+
+def make_site_held_out_folds(cohort, cohort_df):
+    case_ids = cohort_df["case_id"].to_numpy()
+    sites = cohort_df["site"].to_numpy()
+    n_total = len(case_ids)
+
+    fold_indices, stats = greedy_site_assignment(cohort_df)
+
+    below_threshold = [
+        i for i, (n_patients, n_deaths, _, _) in enumerate(stats)
+        if n_patients < MIN_FOLD_PATIENT_SHARE * n_total or n_deaths < MIN_FOLD_DEATHS
+    ]
+    if below_threshold:
+        print(f"{cohort}: fold(s) {below_threshold} fail the minimum "
+              f">={MIN_FOLD_PATIENT_SHARE:.0%} patients / >={MIN_FOLD_DEATHS} deaths thresholds "
+              f"-- not writing splits/5foldcv/tcga_{cohort}/. Best (only) greedy assignment found:")
+        print_fold_table(cohort, stats)
+        return None
+
+    all_idx = set(range(n_total))
+    folds = []
     out_dir = os.path.join(REPO_ROOT, "splits", "5foldcv", f"tcga_{cohort}")
-    for i, (train_idx, val_idx) in enumerate(folds):
+    for i in range(N_SPLITS):
+        val_idx = np.array(sorted(fold_indices[i]))
+        train_idx = np.array(sorted(all_idx - set(fold_indices[i])))
+        folds.append((train_idx, val_idx))
+
         write_fold_csv(os.path.join(out_dir, f"splits_{i}.csv"),
                         case_ids[train_idx].tolist(), case_ids[val_idx].tolist())
 
         shared = set(sites[train_idx]) & set(sites[val_idx])
         assert not shared, f"{cohort} 5foldcv fold {i}: site(s) {shared} appear in both train and val"
 
+    print_fold_table(cohort, stats)
     return folds
 
 
@@ -159,9 +236,20 @@ def write_folds_doc(stats_by_cohort):
     lines = [
         "# docs/folds.md: 5-fold CV split composition",
         "",
-        "Site-held-out folds (`splits/5foldcv/`): `StratifiedGroupKFold(n_splits=5, "
-        "shuffle=True, random_state=1)`, grouped by tissue source site, stratified on "
-        "os_event. Per-fold val-set composition:",
+        "Site-held-out folds (`splits/5foldcv/`): a deterministic **greedy, "
+        "death-balancing** assignment of whole sites to folds. Sites are sorted by "
+        "(deaths descending, patients descending, site code ascending); each site is "
+        "then dropped whole into the fold currently lowest on (deaths, patients, fold "
+        "index). No site is ever split across train/val, and every fold must end up "
+        f"with >={MIN_FOLD_PATIENT_SHARE:.0%} of the cohort's patients and "
+        f">={MIN_FOLD_DEATHS} deaths in val, or the cohort is skipped entirely rather "
+        "than shipping a degenerate fold.\n\n"
+        "An earlier version used `StratifiedGroupKFold(groups=site, y=os_event)`, "
+        "replaced because it balances event *rate* per fold, not fold *size* or "
+        "*count* -- with a few sites dominating patient counts (e.g. KIRC's BP=139, "
+        "B0=105 of 508 patients), it packed one KIRC fold down to 4 patients and 0 "
+        "deaths, an undefined c-index. Greedily balancing death count directly avoids "
+        "that. Per-fold val-set composition:",
     ]
     flagged = []
     for cohort, rows in stats_by_cohort.items():
@@ -196,14 +284,19 @@ def main():
         final_ids = set(case_ids)
 
         site_folds = make_site_held_out_folds(cohort, cohort_df)
-        check_coverage(cohort, "5foldcv", case_ids, site_folds)
-        check_no_outsiders(cohort, "5foldcv", "5foldcv", final_ids)
+        if site_folds is not None:
+            check_coverage(cohort, "5foldcv", case_ids, site_folds)
+            check_no_outsiders(cohort, "5foldcv", "5foldcv", final_ids)
 
         random_folds = make_random_folds(cohort, cohort_df)
         check_coverage(cohort, "5foldcv_random", case_ids, random_folds)
         check_no_outsiders(cohort, "5foldcv_random", "5foldcv_random", final_ids)
 
-        print(f"{cohort}: wrote 5 site-held-out + 5 random folds for {len(cohort_df)} patients; all checks passed")
+        if site_folds is not None:
+            print(f"{cohort}: wrote 5 site-held-out + 5 random folds for {len(cohort_df)} patients; all checks passed")
+        else:
+            print(f"{cohort}: wrote 5 random folds only ({len(cohort_df)} patients); "
+                  f"site-held-out folds skipped, see table above")
 
     stats_by_cohort = {c: fold_stats_from_disk(c, patient_table) for c in discover_cohorts_on_disk()}
     doc_path = write_folds_doc(stats_by_cohort)

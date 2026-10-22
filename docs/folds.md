@@ -1,42 +1,39 @@
 # docs/folds.md: 5-fold CV split composition
 
-Site-held-out folds (`splits/5foldcv/`): `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=1)`, grouped by tissue source site, stratified on os_event. Per-fold val-set composition:
+Site-held-out folds (`splits/5foldcv/`): a deterministic **greedy, death-balancing** assignment of whole sites to folds. Sites are sorted by (deaths descending, patients descending, site code ascending); each site is then dropped whole into the fold currently lowest on (deaths, patients, fold index). No site is ever split across train/val, and every fold must end up with >=10% of the cohort's patients and >=10 deaths in val, or the cohort is skipped entirely rather than shipping a degenerate fold.
+
+An earlier version used `StratifiedGroupKFold(groups=site, y=os_event)`, replaced because it balances event *rate* per fold, not fold *size* or *count* -- with a few sites dominating patient counts (e.g. KIRC's BP=139, B0=105 of 508 patients), it packed one KIRC fold down to 4 patients and 0 deaths, an undefined c-index. Greedily balancing death count directly avoids that. Per-fold val-set composition:
 
 ## tcga_luad
 
 | fold | val patients | val deaths | val sites | death share |
 |---|---|---|---|---|
-| 0 | 45 | 10 | 2 | 22.2% ⚠️ <15 deaths |
-| 1 | 78 | 33 | 5 | 42.3% |
-| 2 | 52 | 21 | 7 | 40.4% |
-| 3 | 132 | 45 | 9 | 34.1% |
-| 4 | 154 | 53 | 10 | 34.4% |
+| 0 | 123 | 32 | 4 | 26.0% |
+| 1 | 52 | 33 | 4 | 63.5% |
+| 2 | 104 | 32 | 10 | 30.8% |
+| 3 | 78 | 33 | 6 | 42.3% |
+| 4 | 104 | 32 | 9 | 30.8% |
 
 ## tcga_kirc
 
 | fold | val patients | val deaths | val sites | death share |
 |---|---|---|---|---|
-| 0 | 4 | 0 | 1 | 0.0% ⚠️ <15 deaths |
-| 1 | 225 | 55 | 8 | 24.4% |
-| 2 | 27 | 3 | 3 | 11.1% ⚠️ <15 deaths |
-| 3 | 112 | 73 | 4 | 65.2% |
-| 4 | 140 | 38 | 2 | 27.1% |
+| 0 | 105 | 70 | 1 | 66.7% |
+| 1 | 139 | 38 | 1 | 27.3% |
+| 2 | 69 | 26 | 1 | 37.7% |
+| 3 | 73 | 18 | 2 | 24.7% |
+| 4 | 122 | 17 | 13 | 13.9% |
 
 ## tcga_ucec
 
 | fold | val patients | val deaths | val sites | death share |
 |---|---|---|---|---|
-| 0 | 39 | 8 | 3 | 20.5% ⚠️ <15 deaths |
-| 1 | 135 | 23 | 6 | 17.0% |
-| 2 | 11 | 4 | 3 | 36.4% ⚠️ <15 deaths |
-| 3 | 187 | 32 | 10 | 17.1% |
-| 4 | 129 | 14 | 8 | 10.9% ⚠️ <15 deaths |
+| 0 | 107 | 16 | 10 | 15.0% |
+| 1 | 58 | 17 | 4 | 29.3% |
+| 2 | 116 | 16 | 4 | 13.8% |
+| 3 | 107 | 16 | 9 | 15.0% |
+| 4 | 113 | 16 | 3 | 14.2% |
 
 ## Folds flagged for a noisy c-index (<15 deaths in val)
 
-- tcga_luad fold 0 (10 deaths)
-- tcga_kirc fold 0 (0 deaths)
-- tcga_kirc fold 2 (3 deaths)
-- tcga_ucec fold 0 (8 deaths)
-- tcga_ucec fold 2 (4 deaths)
-- tcga_ucec fold 4 (14 deaths)
+None.
