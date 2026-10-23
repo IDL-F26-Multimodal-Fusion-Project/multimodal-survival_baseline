@@ -1,0 +1,38 @@
+owner: Samuel
+date: 2026-10-22
+lane: multimodal baselines
+title: SurvPath and ABMIL on TCGA-LUAD, 5 site-held-out folds, run by Simbiat under rpp-uanazodo
+description: >
+  Midterm baselines, run by Simbiat (joyinola) from her own clone because Samuel's
+  def-uanazodo-ab jobs were stuck at low fairshare (estimated start 2026-10-23 14:19;
+  see jobs/2026-10-22_samuel_survpath_luad/, cancelled). Step-by-step guide:
+  docs/runbook_survpath_abmil_simbiat.md. One hyperparameter setting, no search: SurvPath's
+  paper settings (RAdam, lr 5e-4, weight decay 1e-3, 20 epochs, 4096 sampled patches)
+  for both models, so ABMIL is compared like-for-like; note scripts/abmil.sh uses lr 1e-3,
+  wd 1e-4 instead. ABMIL is WSI-only (--modality abmil_wsi). SurvPath adds
+  --fix_omics_alignment (released code pairs patients with another patient's RNA).
+  Label file: datasets_csv/metadata/tcga_luad_available.csv, the 9 LUAD slides without
+  UNI features removed (523 -> 514 slides, 461 -> 452 patients; all 9 in fold 2's val set:
+  104 -> 95 patients, 32 -> 31 deaths). Known issue, fixed before final results: the 4
+  survival bins come from the whole cohort, not each fold's training set. Metrics are
+  from the final epoch (no early stopping). Features are read from Samuel's scratch via
+  the ACL in docs/narval_access.md; results go to Simbiat's own $RESULTS_ROOT.
+  IBS: the committed *_summary_all.csv come from `run.sh rescore` (jobs 6861206-6861215),
+  i.e. the same checkpoints re-scored after capping the last Brier eval time at the 80th
+  percentile of follow-up (42.0 months for LUAD). The uncapped IBS was unstable in the
+  sparse tail (SurvPath fold 1: 1.65). c-index is identical to the training runs.
+inputs:
+  - /scratch/sadeniji/idl_shared/features/uni/pt_files
+  - datasets_csv/metadata/tcga_luad_available.csv
+  - datasets_csv/raw_rna_data/hallmarks/luad/rna_clean.csv
+  - datasets_csv/clinical_data/tcga_luad_clinical.csv
+  - splits/5foldcv/tcga_luad/splits_{0..4}.csv
+outputs:
+  - $RESULTS_ROOT/{survpath,abmil}_luad/fold_{0..4}/<param_code>/summary_partial_<i>_<i+1>.csv
+  - $RESULTS_ROOT/{survpath,abmil}_luad/summary_all.csv   # scripts/collect_fold_results.py
+  - jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/{survpath,abmil}_luad_summary_all.csv   # committed copies
+script: jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/run.sh
+compute: gpu
+estimated_runtime: "SurvPath ~15-20 min per fold (Samuel's smoke test: 43 s/epoch, fold 0, A100); ABMIL not yet timed. Requested 2 h, 64G per job."
+status: done
+slurm_job_id: "survpath f0=6856731, f1=6856732, f2=6856733, f3=6856734, f4=6856735; abmil f0=6856736, f1=6856737, f2=6856739, f3=6856740, f4=6856741"

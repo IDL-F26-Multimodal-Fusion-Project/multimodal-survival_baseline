@@ -537,9 +537,12 @@ def _calculate_metrics(loader, dataset_factory, survival_train, all_risk_scores,
     
     """
     
-    data = loader.dataset.metadata["survival_months_dss"]
+    data = loader.dataset.metadata[loader.dataset.label_col]
     bins_original = dataset_factory.bins
-    which_times_to_eval_at = np.array([data.min() + 0.0001, bins_original[1], bins_original[2], data.max() - 0.0001])
+    # cap the last eval time at the 80th percentile of follow-up: past it, too few patients
+    # remain uncensored and the IPCW weights blow up (IBS > 1 on small folds)
+    t_cap = max(np.quantile(survival_train["time"], 0.8), bins_original[2] + 0.0001)
+    which_times_to_eval_at = np.array([data.min() + 0.0001, bins_original[1], bins_original[2], min(data.max() - 0.0001, t_cap)])
 
     #---> delete the nans and corresponding elements from other arrays 
     original_risk_scores = all_risk_scores
