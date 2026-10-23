@@ -68,7 +68,7 @@ def read_tile(slide, x, y, step, mpp):
 
 
 def load_encoder(name, weights, device):
-    """Return (model, number of values per tile). 'resnet50' gives 1024, 'uni' gives 1024."""
+    """Return (model, number of values per tile). 'resnet50' gives 1024, 'uni' gives 1024, 'ctranspath' gives 768."""
     if name == "resnet50":
         m = torchvision.models.resnet50(weights=None)              # empty ResNet-50
         if weights:                                                # weights file given (needed on Narval, no internet)
@@ -83,8 +83,15 @@ def load_encoder(name, weights, device):
         # reads UNI from the Hugging Face cache; set HF_HUB_OFFLINE=1 and HF_HOME on Narval
         model = timm.create_model("hf-hub:MahmoodLab/uni", pretrained=True, init_values=1e-5, dynamic_img_size=True)
         dim = 1024                                                 # size of the output
+    elif name == "ctranspath":
+        import sys                                                 # to make the repo root importable
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, so wsi_pipeline/ is found
+        from wsi_pipeline.encoders import build_encoder            # shared CTransPath loader (Swin-T + conv stem)
+        # reads CTransPath from the Hugging Face cache; set HF_HUB_OFFLINE=1 and HF_HOME on Narval
+        model = build_encoder("ctranspath")                        # ImageNet mean/std at 224, same as embed() below
+        dim = 768                                                  # size of the output
     else:
-        raise ValueError("encoder must be resnet50 or uni")        # anything else is a typo
+        raise ValueError("encoder must be resnet50, uni or ctranspath")  # anything else is a typo
     return model.eval().to(device), dim                            # evaluation mode, on the GPU if there is one
 
 
@@ -126,7 +133,7 @@ def process(path, model, device, out_dir, batch, max_tiles, threads):
             feats.append(embed(model, tiles, device))              # embed the batch
     feats = torch.cat(feats)                                       # [N, dim] for the whole slide
     tmp = out_dir / f".{path.stem}.tmp"                            # write to a temp name first
-    torch.save(feats, tmp)  # plain [N, 1024] tensor, the format the team's pt_files folders use
+    torch.save(feats, tmp)  # plain [N, dim] tensor, the format the team's pt_files folders use
     os.replace(tmp, out_dir / f"{path.stem}.pt")                   # rename: a half-written file is never mistaken for done
     return f"ok: {len(coords)} tiles"                              # report success
 
@@ -135,7 +142,7 @@ def main():
     ap = argparse.ArgumentParser()                                 # command-line options
     ap.add_argument("--slides-dir", required=True)                 # folder with .svs files
     ap.add_argument("--out-dir", required=True)                    # where to save features
-    ap.add_argument("--encoder", default="resnet50")               # resnet50 or uni
+    ap.add_argument("--encoder", default="resnet50")               # resnet50, uni or ctranspath
     ap.add_argument("--weights", default=None)                     # ResNet-50 weights file (optional)
     ap.add_argument("--batch", type=int, default=64)               # tiles per GPU batch
     ap.add_argument("--threads", type=int, default=4)              # tile-reading threads

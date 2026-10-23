@@ -1,0 +1,26 @@
+owner: Samuel
+date: 2026-10-23
+lane: fusion model
+title: Reproduce SurvPath Table 1 (c-index) on BLCA, BRCA, COADREAD, HNSC, STAD
+description: >
+  Trains SurvPath on the paper's own five TCGA cohorts with the released labels
+  (DSS), RNA ("combine" = 281 Reactome + 50 Hallmark pathways) and 5-fold site-stratified
+  splits, on our CTransPath features (jobs/2026-10-23_samuel_ctranspath_paper_cohorts).
+  One GPU job per fold via run.sh <cohort>, submitted per cohort as soon as its features
+  pass scripts/verify_features.py. Hyperparameters: README gives no command line, so the
+  values in run.sh follow the paper's description (lr 5e-4, wd 1e-4, RAdam, 20 epochs,
+  4096 patches, nll_surv with alpha 0.5, 4 bins). --fix_omics_alignment pairs RNA with
+  patients by case_id instead of row position. Bin-edge code left as released.
+  Collect with python scripts/collect_repro.py; write-up in docs/reproduction_survpath.md.
+inputs:
+  - datasets_csv/metadata/tcga_<cohort>.csv (or tcga_<cohort>_available.csv)
+  - datasets_csv/raw_rna_data/combine/<cohort>/
+  - splits/5foldcv/tcga_<cohort>/splits_{0..4}.csv
+  - $FEATURES_ROOT/ctranspath/pt_files
+outputs:
+  - results/repro_survpath/<cohort>/fold_<i>/   # summary_partial_<i>_<i+1>.csv, split_<i>_results.pkl
+script: jobs/2026-10-23_samuel_survpath_repro/run.sh
+compute: gpu
+estimated_runtime: "measured: ~26-41 min/fold (BLCA, COADREAD, HNSC, STAD), ~80 min/fold (BRCA)"
+status: done
+slurm_job_id: "see run.sh header (25 jobs, 5 per cohort)"

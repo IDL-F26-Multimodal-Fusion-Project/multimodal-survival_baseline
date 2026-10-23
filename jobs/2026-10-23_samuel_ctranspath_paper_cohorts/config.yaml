@@ -1,0 +1,23 @@
+owner: Samuel
+date: 2026-10-23
+lane: slide pipeline
+title: Extract CTransPath tile features for the five SurvPath paper cohorts
+description: >
+  Reproduction of SurvPath Table 1 (Jaume et al., CVPR 2024) needs CTransPath
+  (Swin-T, 768-d) features for BLCA, BRCA, COADREAD, HNSC and STAD, as in the paper.
+  Uses embed_slides.py --encoder ctranspath (256x256 tiles at 20x, resized to 224,
+  ImageNet mean/std), one SLURM array per cohort via run.sh <cohort> <n_tasks>.
+  Array sizes: BLCA 17, BRCA 38, COADREAD 12, HNSC 17, STAD 14. Each cohort is
+  verified with scripts/verify_features.py --encoder ctranspath --dim 768 as soon as
+  it finishes, and its SurvPath training (jobs/2026-10-23_samuel_survpath_repro)
+  starts straight after.
+inputs:
+  - $SLIDES_ROOT/tcga_{blca,brca,coadread,hnsc,stad}/slides
+  - $HF_HOME (cached 1aurent/swin_tiny_patch4_window7_224.CTransPath weights)
+outputs:
+  - $FEATURES_ROOT/ctranspath/pt_files   # one <slide_id>.pt [N, 768] per slide
+script: jobs/2026-10-23_samuel_ctranspath_paper_cohorts/run.sh
+compute: gpu
+estimated_runtime: "~20 min/task (measured ~200 tiles/s, ~48 s/slide on A100, ~25 slides/task)"
+status: done
+slurm_job_id: "blca=6889440, brca=6889444, coadread=6889446, hnsc=6889447, stad=6889483"
