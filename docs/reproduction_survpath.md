@@ -100,8 +100,8 @@ sbatch --account=rpp-uanazodo --time=03:00:00 --job-name=repro-<cohort>-f$i slur
 6. **COADREAD slide-id case.** `TCGA-F5-6861-01Z-00-DX1` has an uppercase UUID on disk and a
    lowercase one in `tcga_coadread.csv`. Its feature file was symlinked under the lowercase
    name in `$FEATURES_ROOT/ctranspath/pt_files`, so the patient is kept (checked: all 301 slide
-   ids resolve through the loader's own path rule). The COADREAD entry in
-   `docs/features_status.md` (300/301, one "missing") predates the symlink. No slides dropped in
+   ids resolve through the loader's own path rule; re-verified 301/301 in
+   `docs/features_status.md`). No slides dropped in
    any cohort; no `_available.csv` files were needed.
 7. **sd convention.** We report sample sd (ddof=1); the paper does not state its convention.
 

@@ -1,5 +1,18 @@
 # Feature extraction verification
 
+## COADREAD / ctranspath
+_Checked 2026-10-23 20:31 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_coadread.csv`): 301
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 301
+- Missing (no `.pt` file yet): 0
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/coadread-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
 ## STAD / ctranspath
 _Checked 2026-10-23 18:44 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
 
