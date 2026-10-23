@@ -17,6 +17,10 @@ description: >
   survival bins come from the whole cohort, not each fold's training set. Metrics are
   from the final epoch (no early stopping). Features are read from Samuel's scratch via
   the ACL in docs/narval_access.md; results go to Simbiat's own $RESULTS_ROOT.
+  IBS: the committed *_summary_all.csv come from `run.sh rescore` (jobs 6861206-6861215),
+  i.e. the same checkpoints re-scored after capping the last Brier eval time at the 80th
+  percentile of follow-up (42.0 months for LUAD). The uncapped IBS was unstable in the
+  sparse tail (SurvPath fold 1: 1.65). c-index is identical to the training runs.
 inputs:
   - /scratch/sadeniji/idl_shared/features/uni/pt_files
   - datasets_csv/metadata/tcga_luad_available.csv
@@ -30,5 +34,5 @@ outputs:
 script: jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/run.sh
 compute: gpu
 estimated_runtime: "SurvPath ~15-20 min per fold (Samuel's smoke test: 43 s/epoch, fold 0, A100); ABMIL not yet timed. Requested 2 h, 64G per job."
-status: requested
-slurm_job_id: ""
+status: done
+slurm_job_id: "survpath f0=6856731, f1=6856732, f2=6856733, f3=6856734, f4=6856735; abmil f0=6856736, f1=6856737, f2=6856739, f3=6856740, f4=6856741"

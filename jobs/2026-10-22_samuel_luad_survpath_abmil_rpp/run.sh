@@ -8,6 +8,7 @@
 #     bash jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/run.sh smoke    # 1 epoch of fold 0 per model, via srun (~5 min)
 #     bash jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/run.sh dry      # print the 10 sbatch commands, submit nothing
 #     bash jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/run.sh submit   # submit the 10 jobs
+#     bash jobs/2026-10-22_samuel_luad_survpath_abmil_rpp/run.sh rescore  # re-score the saved checkpoints, no training
 #
 # Optional environment overrides (defaults in brackets):
 #     MODELS       "survpath abmil"   which models to run
@@ -24,7 +25,16 @@
 # Each fold writes <OUT_ROOT>/<model>_<cohort>/fold_<i>/<param_code>/summary_partial_<i>_<i+1>.csv
 #
 # Submitted job IDs:
-#   (not yet submitted)
+#   survpath f0: 6856731
+#   survpath f1: 6856732
+#   survpath f2: 6856733
+#   survpath f3: 6856734
+#   survpath f4: 6856735
+#   abmil f0: 6856736
+#   abmil f1: 6856737
+#   abmil f2: 6856739
+#   abmil f3: 6856740
+#   abmil f4: 6856741
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # env.sh reads $PROJ/config/paths.env; an inherited PROJ can point at another clone, so
@@ -134,7 +144,23 @@ case "$MODE" in
       done
     done
     ;;
+  rescore)
+    # Re-run only the evaluation on each fold's saved checkpoint (after a metric fix).
+    # Results go to <OUT_ROOT>/<model>_<cohort>_rescored/fold_<i>/.
+    preflight
+    for m in $MODELS; do
+      for i in 0 1 2 3 4; do
+        ckpt=$(dirname "$(find "$OUT_ROOT/${m}_${COHORT}/fold_$i" -name "s_${i}_checkpoint.pt" | head -1)")
+        [ -f "$ckpt/s_${i}_checkpoint.pt" ] || { echo "no checkpoint for $m fold $i" >&2; exit 1; }
+        # shellcheck disable=SC2046
+        sbatch --account="$ACCOUNT" --time=00:30:00 --mem="$MEM" --job-name="$m-$COHORT-rescore-f$i" \
+          slurm/gpu.sbatch scripts/rescore_checkpoints.py \
+          $(common_args "$i" "$OUT_ROOT/${m}_${COHORT}_rescored/fold_$i" "$EPOCHS") $(model_args "$m") \
+          --checkpoint_dir "$ckpt"
+      done
+    done
+    ;;
   *)
-    sed -n '2,16p' "$0"; exit 1
+    sed -n '2,17p' "$0"; exit 1
     ;;
 esac
