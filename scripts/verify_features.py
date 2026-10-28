@@ -3,6 +3,7 @@ and SLURM logs, then append a report to docs/features_status.md.
 
 Usage:
     python scripts/verify_features.py --cohort luad --encoder uni
+    python scripts/verify_features.py --cohort blca --encoder ctranspath --dim 768
 """
 import argparse
 import glob
@@ -36,13 +37,13 @@ def log_issues(cohort, encoder):
     return pattern, skipped, errors
 
 
-def check_tensor(path):
-    """Return None if the file is a valid [N, 1024] float tensor with no NaN/Inf, else an error string."""
+def check_tensor(path, dim=1024):
+    """Return None if the file is a valid [N, dim] float tensor with no NaN/Inf, else an error string."""
     try:
         t = torch.load(path, map_location="cpu")
     except Exception as e:
         return f"failed to load: {type(e).__name__}: {e}"
-    if t.ndim != 2 or t.shape[1] != 1024:
+    if t.ndim != 2 or t.shape[1] != dim:
         return f"unexpected shape {tuple(t.shape)}"
     if not t.is_floating_point():
         return f"unexpected dtype {t.dtype}"
@@ -55,8 +56,10 @@ def check_tensor(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cohort", required=True, choices=["luad", "kirc", "ucec"])
-    ap.add_argument("--encoder", required=True, choices=["uni", "resnet50"])
+    ap.add_argument("--cohort", required=True,
+                    choices=["luad", "kirc", "ucec", "blca", "brca", "coadread", "hnsc", "stad"])
+    ap.add_argument("--encoder", required=True, choices=["uni", "resnet50", "ctranspath"])
+    ap.add_argument("--dim", type=int, default=1024, help="expected feature dimension (768 for ctranspath)")
     a = ap.parse_args()
 
     features_root = os.environ.get("FEATURES_ROOT", os.path.expandvars("$SCRATCH/idl_shared/features"))
@@ -69,7 +72,7 @@ def main():
         if not os.path.exists(path):
             missing.append(slide_id)
             continue
-        err = check_tensor(path)
+        err = check_tensor(path, a.dim)
         if err:
             bad.append((slide_id, err))
         else:
@@ -83,7 +86,7 @@ def main():
                  f"features under `{pt_dir}`._")
     lines.append("")
     lines.append(f"- Expected slides (from `datasets_csv/metadata/tcga_{a.cohort}.csv`): {len(expected)}")
-    lines.append(f"- Present, valid `.pt` files (`[N, 1024]` float, no NaN/Inf): {len(present)}")
+    lines.append(f"- Present, valid `.pt` files (`[N, {a.dim}]` float, no NaN/Inf): {len(present)}")
     lines.append(f"- Missing (no `.pt` file yet): {len(missing)}")
     lines.append(f"- Present but invalid (wrong shape/dtype/NaN/Inf): {len(bad)}")
     lines.append("")

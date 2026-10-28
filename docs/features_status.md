@@ -1,5 +1,86 @@
 # Feature extraction verification
 
+## COADREAD / ctranspath
+_Checked 2026-10-23 20:31 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_coadread.csv`): 301
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 301
+- Missing (no `.pt` file yet): 0
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/coadread-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
+## STAD / ctranspath
+_Checked 2026-10-23 18:44 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_stad.csv`): 343
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 343
+- Missing (no `.pt` file yet): 0
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/stad-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
+## HNSC / ctranspath
+_Checked 2026-10-23 18:13 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_hnsc.csv`): 414
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 414
+- Missing (no `.pt` file yet): 0
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/hnsc-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
+## COADREAD / ctranspath
+_Checked 2026-10-23 18:13 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_coadread.csv`): 301
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 300
+- Missing (no `.pt` file yet): 1
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Missing slide_ids** (1):
+- TCGA-F5-6861-01Z-00-DX1.011b771b-f52e-412e-9352-1578349beaf1
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/coadread-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
+## BRCA / ctranspath
+_Checked 2026-10-23 18:07 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_brca.csv`): 931
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 931
+- Missing (no `.pt` file yet): 0
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/brca-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
+## BLCA / ctranspath
+_Checked 2026-10-23 18:04 UTC, features under `/scratch/sadeniji/idl_shared/features/ctranspath/pt_files`._
+
+- Expected slides (from `datasets_csv/metadata/tcga_blca.csv`): 423
+- Present, valid `.pt` files (`[N, 768]` float, no NaN/Inf): 423
+- Missing (no `.pt` file yet): 0
+- Present but invalid (wrong shape/dtype/NaN/Inf): 0
+
+**Log scan** (`/home/sadeniji/idlf26_project/repro/slurm_logs/blca-ctranspath_*.out`):
+- `skipped` lines: 0
+- `ERROR` lines: 0
+
+
 ## UCEC / uni
 _Checked 2026-10-22 16:41 UTC, features under `/scratch/sadeniji/idl_shared/features/uni/pt_files`._
 
