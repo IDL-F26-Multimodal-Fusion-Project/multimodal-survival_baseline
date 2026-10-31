@@ -1,0 +1,4 @@
+# R0 = B6: SurvPath reference. Every ablation changes ONE key relative to this file.
+config_id: R0
+description: SurvPath, UNI, 50 Hallmarks, per-fold bins, same recipe as our main.py LUAD runs
+model: survpath

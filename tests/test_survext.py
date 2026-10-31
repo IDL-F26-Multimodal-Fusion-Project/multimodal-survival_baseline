@@ -1,0 +1,210 @@
+"""Quick checks for survext (CPU, synthetic data, under a minute).
+
+    python -m pytest -q tests/test_survext.py
+"""
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, REPO)
+
+from survext.data.bins import assign_bins, compute_bin_edges  # noqa: E402
+from survext.data.cohort import inner_validation_split, load_cohort, load_split, stage_code  # noqa: E402
+from survext.data.dataset import FoldData, SurvDataset  # noqa: E402
+from survext.data.scaling import RNAScaler  # noqa: E402
+from survext.eval.collect import collect  # noqa: E402
+from survext.eval.metrics import evaluate, harrell_cindex  # noqa: E402
+from survext.eval.stats import paired_compare  # noqa: E402
+from survext.train.train_survival import run  # noqa: E402
+from survext.utils.run import load_config  # noqa: E402
+
+
+# ---------------------------------------------------------------- synthetic cohort
+@pytest.fixture(scope="module")
+def synth(tmp_path_factory):
+    """60 patients, 6 hospitals, 3 pathways, a couple of patients with 2 slides."""
+    root = tmp_path_factory.mktemp("repo")
+    rng = np.random.default_rng(0)
+    n, sites = 60, ["AA", "BB", "CC", "DD", "EE", "FF"]
+    cids = [f"TCGA-{sites[i % 6]}-{i:04d}" for i in range(n)]
+    genes = [f"G{i}" for i in range(30)]
+    rna = pd.DataFrame(rng.normal(3, 2, (n, 30)), index=cids, columns=genes)
+    risk = rna["G0"].values  # survival depends on G0 so the model has something to learn
+    t = rng.exponential(30 * np.exp(-0.4 * (risk - 3))) + 0.5
+    cens = (rng.random(n) < 0.5).astype(float)
+    rows = []
+    for i, c in enumerate(cids):
+        for s in range(2 if i % 15 == 0 else 1):
+            rows.append({"case_id": c, "slide_id": f"{c}-01Z-00-DX{s + 1}.svs", "age": 50 + i % 30,
+                         "site": c[5:7], "survival_months": t[i], "censorship": cens[i],
+                         "is_female": i % 2})
+    os.makedirs(root / "meta"); os.makedirs(root / "rna"); os.makedirs(root / "splits")
+    pd.DataFrame(rows).to_csv(root / "meta/labels.csv")
+    rna.to_csv(root / "rna/rna_clean.csv")
+    sig = pd.DataFrame({"P1": genes[:10] + [None] * 5, "P2": genes[10:25], "P3": genes[20:30] + ["NOT_A_GENE"] + [None] * 4})
+    sig.to_csv(root / "meta/sig.csv", index=False)
+    pd.DataFrame({"case_id": cids, "stage": ["Stage IIIA", "Stage IB", None, "Stage IV"] * 15,
+                  "grade": [None] * n}).to_csv(root / "meta/clin.csv")
+    comp = pd.DataFrame(1, index=genes, columns=["P1", "P2", "P3"])
+    comp.to_csv(root / "meta/comps.csv")
+    for k in range(3):  # hospital-held-out: 2 sites per test fold
+        test = [c for c in cids if c[5:7] in sites[2 * k:2 * k + 2]]
+        train = [c for c in cids if c not in test]
+        pd.DataFrame({"train": pd.Series(train), "val": pd.Series(test)}).to_csv(root / f"splits/splits_{k}.csv")
+    cache = {c: torch.randn(int(rng.integers(20, 80)), 16) + torch.tensor(risk[i] / 3) for i, c in enumerate(cids)}
+    paths = {"label_file": str(root / "meta/labels.csv"), "rna_file": str(root / "rna/rna_clean.csv"),
+             "signatures_file": str(root / "meta/sig.csv"), "clinical_file": str(root / "meta/clin.csv"),
+             "split_dir": str(root / "splits")}
+    return {"root": root, "paths": paths, "cache": cache, "cids": cids}
+
+
+def _cohort(s):
+    return load_cohort("luad", "/", paths=s["paths"])
+
+
+# ---------------------------------------------------------------- data
+def test_cohort_keys_and_pathways(synth):
+    coh = _cohort(synth)
+    assert list(coh.rna.index) == list(coh.patients.index)
+    assert coh.omic_sizes == [10, 15, 10]               # unknown gene dropped, NaN ignored
+    assert len(coh.slides[synth["cids"][0]]) == 2        # multi-slide patient kept together
+    assert coh.patients["stage"].tolist()[:4] == [2, 0, 4, 3]
+
+
+def test_stage_parsing():
+    assert [stage_code(s) for s in ["Stage IA", "Stage IIB", "Stage IIIA", "Stage IV", None, "Stage X"]] == [0, 1, 2, 3, 4, 4]
+
+
+def test_bins_use_training_fold_only(synth):
+    coh = _cohort(synth)
+    tr, te = load_split(synth["paths"]["split_dir"], 0, "/")
+    fd = FoldData(coh, tr, te)
+    ref = coh.patients.loc[fd.train_ids]
+    np.testing.assert_allclose(fd.bin_edges, compute_bin_edges(ref["time"], ref["event"]))
+    # moving a test patient's time must not change the edges
+    coh.patients.loc[fd.test_ids[0], "time"] = 9999.0
+    fd2 = FoldData(coh, tr, te)
+    np.testing.assert_allclose(fd.bin_edges, fd2.bin_edges)
+    assert fd2.bins[fd.test_ids[0]] == 3                  # out of range -> last bin
+    assert set(np.unique(fd.bins.loc[fd.train_ids])) == {0, 1, 2, 3}
+
+
+def test_assign_bins_edges():
+    e = np.array([0.0, 10.0, 20.0, 30.0, 40.0])
+    assert assign_bins([-5, 0, 9.99, 10, 39.9, 100], e).tolist() == [0, 0, 0, 1, 3, 3]
+
+
+def test_global_minmax_matches_main_py():
+    df = pd.DataFrame([[1.0, 5.0], [3.0, 9.0]])
+    s = RNAScaler("minmax_global").fit(df)
+    y = s.transform(pd.DataFrame([[1.0, 9.0], [5.0, 5.0]]))
+    np.testing.assert_allclose(y.values, [[-1, 1], [0, 0]], atol=1e-6)  # one min/max for all genes
+
+
+def test_patch_sampling_no_duplicates_and_padding(synth):
+    coh = _cohort(synth)
+    tr, te = load_split(synth["paths"]["split_dir"], 0, "/")
+    fd = FoldData(coh, tr, te)
+    cache = {c: torch.arange(50, dtype=torch.float32).view(50, 1).repeat(1, 4) for c in coh.patients.index}
+    ds = SurvDataset(fd, fd.train_ids, None, train=True, n_patches=30, feature_cache=cache)
+    x = ds[0]["wsi"]
+    assert x.shape == (30, 4) and len(set(x[:, 0].tolist())) == 30           # 30 distinct patches
+    ds_pad = SurvDataset(fd, fd.train_ids, None, train=True, n_patches=80, feature_cache=cache)
+    x = ds_pad[0]["wsi"]
+    assert x.shape == (80, 4) and float(x[50:].abs().sum()) == 0.0          # zero padding as main.py
+    ds_te = SurvDataset(fd, fd.test_ids, None, train=False, n_patches=30, feature_cache=cache)
+    assert ds_te[0]["wsi"].shape == (50, 4)                                  # test: all patches
+
+
+def test_sampler_weights(synth):
+    coh = _cohort(synth)
+    tr, te = load_split(synth["paths"]["split_dir"], 0, "/")
+    fd = FoldData(coh, tr, te)
+    ds = SurvDataset(fd, fd.train_ids, None, train=True, need_wsi=False)
+    w = ds.sampler_weights().numpy()
+    cls = ds.bin * 2 + ds.censor.astype(int)
+    for c in np.unique(cls):  # every (bin, censorship) class gets the same total weight
+        assert np.isclose(w[cls == c].sum(), len(cls))
+
+
+def test_inner_validation_holds_out_whole_hospitals(synth):
+    coh = _cohort(synth)
+    tr, _ = load_split(synth["paths"]["split_dir"], 0, "/")
+    a, b = inner_validation_split(tr, coh.patients["site"], 0.2, seed=1)
+    assert set(coh.patients.loc[a, "site"]).isdisjoint(coh.patients.loc[b, "site"])
+    assert len(a) + len(b) == len(tr)
+
+
+# ---------------------------------------------------------------- metrics
+def test_cindex_toy_example():
+    # the 5-patient example from the team notes: c-index = 6/8
+    t = [6, 14, 20, 30, 40]; e = [1, 1, 0, 1, 0]; r = [0.9, 0.4, 0.7, 0.5, 0.2]
+    assert np.isclose(harrell_cindex(t, e, r), 0.75)
+
+
+def test_evaluate_returns_all_metrics():
+    rng = np.random.default_rng(1)
+    tt, te_ = rng.exponential(30, 200), rng.integers(0, 2, 200)
+    t, e = rng.exponential(30, 50), rng.integers(0, 2, 50)
+    t[0], e[0] = 1.0, 1
+    S = np.sort(rng.random((50, 4)), axis=1)[:, ::-1]
+    edges = compute_bin_edges(tt, te_)
+    m = evaluate(tt, te_, t, e, -S.sum(1), S, edges)
+    assert 0 <= m["cindex"] <= 1 and 0 <= m["cindex_ipcw"] <= 1 and 0 <= m["ibs"] <= 1
+
+
+# ---------------------------------------------------------------- end to end
+@pytest.mark.parametrize("model", ["survpath", "abmil", "snn"])
+def test_train_one_fold(synth, tmp_path, model, monkeypatch):
+    import survext.train.train_survival as T
+    import survext.data.cohort as C
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    cfg = load_config(None, [f"model={model}", "epochs=2", "n_patches=32", "wsi_dim=16", "config_id=T_" + model])
+    comp = synth["paths"]["label_file"].replace("labels.csv", "comps.csv")
+    real_build = T.build_model
+    monkeypatch.setattr(T, "build_model", lambda *a, **k: real_build(*a, **{**k, "composition_file": comp}))
+    rec = run(cfg, "luad", 0, 1, None, str(tmp_path), root="/", feature_cache=synth["cache"],
+              device=torch.device("cpu"))
+    assert 0 <= rec["cindex"] <= 1 and rec["n_test"] == 20
+    assert os.path.exists(tmp_path / "survext" / f"T_{model}" / "luad" / "seed1" / "fold0" / "predictions.csv")
+    df = collect(str(tmp_path))
+    assert len(df) == 1 and df.iloc[0]["config_id"] == f"T_{model}"
+
+
+def test_same_seed_same_result(synth, tmp_path, monkeypatch):
+    import survext.train.train_survival as T
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    cfg = load_config(None, ["model=snn", "epochs=2"])
+    r1 = run(cfg, "luad", 1, 7, None, str(tmp_path / "a"), root="/", device=torch.device("cpu"))
+    r2 = run(cfg, "luad", 1, 7, None, str(tmp_path / "b"), root="/", device=torch.device("cpu"))
+    assert r1["cindex"] == r2["cindex"]
+
+
+def test_paired_compare():
+    rows = []
+    for f in range(5):
+        for s in (1, 2, 3):
+            rows.append({"config_id": "R0", "cohort": "luad", "fold": f, "seed": s, "cindex": 0.55})
+            rows.append({"config_id": "X", "cohort": "luad", "fold": f, "seed": s, "cindex": 0.57 + 0.001 * f})
+    out = paired_compare(pd.DataFrame(rows), "R0", "X", "luad")
+    assert out["pairs"] == 15 and out["delta_mean"] > 0 and out["wilcoxon_p"] < 0.05
+
+
+# ---------------------------------------------------------------- real repo files (skip if absent)
+@pytest.mark.skipif(not os.path.exists(os.path.join(REPO, "datasets_csv/raw_rna_data/hallmarks/luad/rna_clean.csv")),
+                    reason="LUAD RNA not in this checkout")
+def test_real_luad_files():
+    coh = load_cohort("luad", REPO)
+    # 461 in the cohort, 9 without slide features (tcga_luad_available.csv) -> 452, as in our main.py runs
+    assert len(coh.patients) == 452 and len(coh.pathway_genes) == 50
+    assert sum(coh.omic_sizes) == 7110 and coh.rna.shape[1] == 4241
+    for k in range(5):
+        tr, te = load_split("splits/5foldcv/tcga_luad", k, REPO)
+        fd = FoldData(coh, tr, te)
+        assert set(fd.train_ids).isdisjoint(fd.test_ids)
+        assert set(coh.patients.loc[fd.train_ids, "site"]).isdisjoint(coh.patients.loc[fd.test_ids, "site"])
