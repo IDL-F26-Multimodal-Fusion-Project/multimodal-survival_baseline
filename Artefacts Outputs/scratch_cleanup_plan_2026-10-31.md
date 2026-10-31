@@ -2,6 +2,19 @@
 
 Read-only audit. No delete, tar, or move command was executed as part of writing this report.
 
+## Status update (2026-10-31, later same day)
+
+**Tier 1 has been executed**, with explicit approval, exactly as written in §4 below:
+
+```bash
+rm -rf /scratch/sadeniji/hw2p2/hw2p2_data/cls_data
+rm -rf /scratch/sadeniji/hw2p2/hw2p2_data/ver_data
+```
+
+`diskusage_report` confirms the result: **scratch file count dropped from 942K to 412K / 1000K**,
+matching the plan's projection (~412,254) almost exactly. Tiers 2–4 below are still proposals
+only — nothing else has been run.
+
 ## 1. `diskusage_report`
 
 | Space | Used / Quota | Files |
