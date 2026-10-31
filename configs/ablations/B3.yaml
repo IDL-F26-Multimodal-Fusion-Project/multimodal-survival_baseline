@@ -1,0 +1,3 @@
+config_id: B3
+description: SNN on RNA only (all Hallmark genes, one vector)
+model: snn

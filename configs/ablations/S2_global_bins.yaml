@@ -1,0 +1,4 @@
+config_id: S2_global_bins
+description: R0 with bin edges from the whole cohort (old main.py behaviour) - size of the leakage
+model: survpath
+bin_mode: global
