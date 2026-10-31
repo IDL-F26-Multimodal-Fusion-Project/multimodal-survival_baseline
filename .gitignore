@@ -24,3 +24,6 @@ __pycache__/
 # personal, per-machine -- see config/paths.example.env for the template
 config/paths.env
 .env*
+
+# survext/data/ is source code, not data (the data/ rule above would hide it)
+!survext/data/
