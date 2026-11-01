@@ -66,8 +66,8 @@ How to read this:
 - This does not show that B3 is significantly better. The 15 pairs share the same 5 test folds,
   so they are not independent and their p-values run too low. With 5 fold means the smallest
   possible two-sided p is 0.0625, so that test cannot reach 0.05 here.
-- Fold 4 on KIRC and fold 0 on KIRC and UCEC drive much of the B3 lead (differences of −0.095 to
-  −0.159). Most other folds are within 0.05.
+- Five folds drive the B3 lead: KIRC 0 and 4, UCEC 0 and 4, and LUAD 3 (differences of −0.095 to
+  −0.159). The other 10 folds are all within 0.05.
 
 ## Checks
 
