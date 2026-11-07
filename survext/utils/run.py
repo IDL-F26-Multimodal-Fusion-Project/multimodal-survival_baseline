@@ -56,6 +56,9 @@ DEFAULTS = {
     "pathway_mask_p": 0.0,
     "gene_dropout_p": 0.0,
     "rna_noise_std": 0.0,
+    # A3 within-bin mixup, training only (survext/augment/mixup.py)
+    "mixup_p": 0.0,
+    "mixup_alpha": 0.4,
 }
 
 
