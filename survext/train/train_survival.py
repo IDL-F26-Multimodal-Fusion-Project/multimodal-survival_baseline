@@ -34,6 +34,10 @@ from survext.models.factory import EXT_KEYS, NEEDS_WSI, build_model, forward  # 
 from survext.utils.run import git_info, load_config, run_dir, set_seed, write_record  # noqa: E402
 
 
+# training-only augmentation keys passed to the training dataset (all off by default)
+AUG_KEYS = ("patch_mask_p", "feat_noise_std", "feat_dropout_p", "slide_drop_p")
+
+
 def cosine_with_warmup(optimizer, warmup_steps: int, total_steps: int):
     """Same curve as transformers.get_cosine_schedule_with_warmup (used by main.py)."""
     def f(step):
@@ -83,7 +87,8 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
     common = dict(features_dir=features_dir, n_patches=cfg["n_patches"], need_wsi=need_wsi,
                   pad_to_n_patches=cfg["pad_to_n_patches"], feature_cache=feature_cache)
     shuf = (lambda k: 1000 * seed + 10 * fold + k) if cfg["clin_shuffle"] else (lambda k: None)
-    ds_tr = SurvDataset(fd, fd.train_ids, train=True, clin_shuffle_seed=shuf(1), **common)
+    aug = {k: cfg[k] for k in AUG_KEYS}
+    ds_tr = SurvDataset(fd, fd.train_ids, train=True, clin_shuffle_seed=shuf(1), aug=aug, **common)
     ds_te = SurvDataset(fd, fd.test_ids, train=False, clin_shuffle_seed=shuf(2), **common)
     g = torch.Generator().manual_seed(seed)
     nw = cfg["num_workers"] if device.type == "cuda" else 0

@@ -1,0 +1,6 @@
+# A1.4: R0 + slide drop: patients with several slides lose each with p = 0.5, keeping one
+# (training only). Few LUAD patients have >1 slide (452 patients, 514 slides), so expect a small effect.
+config_id: A1.4
+description: SurvPath + slide drop p=0.5
+model: survpath
+slide_drop_p: 0.5

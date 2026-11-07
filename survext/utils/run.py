@@ -47,6 +47,11 @@ DEFAULTS = {
     # E2 modality dropout (model: survpath_ext)
     "mod_drop_p": 0.0,            # training: drop the slide with p, the RNA with another p (never both)
     "mod_drop_fill": "token",     # token (learned missing tokens) | zero
+    # A1 slide augmentations, training only (survext/augment/wsi.py)
+    "patch_mask_p": 0.0,
+    "feat_noise_std": 0.0,
+    "feat_dropout_p": 0.0,
+    "slide_drop_p": 0.0,
 }
 
 
