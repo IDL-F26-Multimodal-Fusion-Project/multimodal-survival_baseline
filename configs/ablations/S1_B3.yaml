@@ -1,0 +1,6 @@
+# S1: B3 (SNN, RNA only) on random 5-fold splits. RNA should carry little hospital signal,
+# so its random-vs-hospital gap is the control for the slide models' gap.
+config_id: S1_B3
+description: SNN on random (not hospital-held-out) folds
+model: snn
+split_dir: splits/5foldcv_random/tcga_{cohort}

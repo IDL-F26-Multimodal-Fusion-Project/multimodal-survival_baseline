@@ -1,0 +1,5 @@
+# B5: B4 (ABMIL) with ImageNet ResNet-50 tile features instead of UNI (LUAD only).
+config_id: B5
+description: ABMIL on ResNet-50 (ImageNet) features, LUAD
+model: abmil
+encoder: resnet50

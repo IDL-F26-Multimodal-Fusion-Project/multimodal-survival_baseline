@@ -1,0 +1,5 @@
+# S1: R0 (SurvPath) on random 5-fold splits instead of hospital-held-out folds.
+config_id: S1_R0
+description: SurvPath on random (not hospital-held-out) folds, to measure how much random splits overstate c-index
+model: survpath
+split_dir: splits/5foldcv_random/tcga_{cohort}
