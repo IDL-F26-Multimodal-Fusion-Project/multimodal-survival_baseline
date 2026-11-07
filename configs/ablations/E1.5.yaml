@@ -1,0 +1,7 @@
+# E1.5 control: E1.1 with clinical rows shuffled across patients (train and test separately).
+# Any gain left here comes from extra parameters, not from clinical information.
+config_id: E1.5
+description: SurvPath + shuffled clinical tokens (control)
+model: survpath_ext
+clin_mode: tokens
+clin_shuffle: true
