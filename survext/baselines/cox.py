@@ -70,9 +70,11 @@ def zscore(X: pd.DataFrame, train_ids: list) -> pd.DataFrame:
     return (X.loc[:, keep] - mu[keep]) / sd[keep]
 
 
-def fit_coxnet(X: np.ndarray, y, groups: np.ndarray) -> CoxnetSurvivalAnalysis:
-    """Pick (l1_ratio, alpha) by hospital-grouped 3-fold CV inside the training fold."""
-    best = (-1.0, None, None)
+def fit_coxnet(X: np.ndarray, y, groups: np.ndarray):
+    """Pick (l1_ratio, alpha) by hospital-grouped 3-fold CV inside the training fold, then
+    refit along the penalty path down to that alpha (a single-alpha fit has no warm start
+    and can diverge). Returns (model, alpha); predict with model.predict(X, alpha=alpha)."""
+    best = (-1.0, None, None, None)
     for l1 in L1_RATIOS:
         path = CoxnetSurvivalAnalysis(l1_ratio=l1, alpha_min_ratio=0.01, n_alphas=30).fit(X, y)
         alphas = path.alphas_
@@ -86,9 +88,15 @@ def fit_coxnet(X: np.ndarray, y, groups: np.ndarray) -> CoxnetSurvivalAnalysis:
                     scores[k] += 0.5 / 3
         k = int(np.argmax(scores))
         if scores[k] > best[0]:
-            best = (scores[k], l1, alphas[k])
-    _, l1, a = best
-    return CoxnetSurvivalAnalysis(l1_ratio=l1, alphas=[a], fit_baseline_model=True).fit(X, y)
+            best = (scores[k], l1, alphas, k)
+    _, l1, alphas, k = best
+    for kk in range(k, -1, -1):  # if the refit diverges, step back to a larger penalty
+        try:
+            model = CoxnetSurvivalAnalysis(l1_ratio=l1, alphas=alphas[:kk + 1], fit_baseline_model=True).fit(X, y)
+            return model, float(alphas[kk])
+        except ArithmeticError:
+            continue
+    raise ArithmeticError("Coxnet refit diverged at every alpha")
 
 
 def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, results_root: str) -> dict:
@@ -105,13 +113,14 @@ def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, re
             model = CoxPHSurvivalAnalysis(alpha=0.01).fit(X.loc[tr].values, y_tr)
             extra = {"n_features": X.shape[1], "features": list(X.columns)}
         else:
-            model = fit_coxnet(X.loc[tr].values, y_tr, pts.loc[tr, "site"].values)
-            extra = {"n_features": X.shape[1], "n_nonzero": int((model.coef_[:, 0] != 0).sum()),
-                     "l1_ratio": float(model.l1_ratio), "alpha": float(model.alphas_[0])}
-    risk = model.predict(X.loc[te].values)
+            model, alpha = fit_coxnet(X.loc[tr].values, y_tr, pts.loc[tr, "site"].values)
+            extra = {"n_features": X.shape[1], "n_nonzero": int((model.coef_[:, -1] != 0).sum()),
+                     "l1_ratio": float(model.l1_ratio), "alpha": alpha}
+    pkw = {} if model_id == "B1" else {"alpha": alpha}
+    risk = model.predict(X.loc[te].values, **pkw)
     edges = compute_bin_edges(pts.loc[tr, "time"], pts.loc[tr, "event"], 4)
     t_eval = eval_times(pts.loc[tr, "time"].values, pts.loc[te, "time"].values, edges)
-    S = np.stack([fn(np.clip(t_eval, fn.x[0], fn.x[-1])) for fn in model.predict_survival_function(X.loc[te].values)])
+    S = np.stack([fn(np.clip(t_eval, fn.x[0], fn.x[-1])) for fn in model.predict_survival_function(X.loc[te].values, **pkw)])
     metrics = evaluate(pts.loc[tr, "time"].values, pts.loc[tr, "event"].values,
                        pts.loc[te, "time"].values, pts.loc[te, "event"].values, risk, S, edges)
     cfg = {"config_id": model_id, "model": "cox_" + ("clinical" if model_id == "B1" else "elasticnet")}
