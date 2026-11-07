@@ -1,0 +1,5 @@
+# A2.1: R0 + pathway masking: each pathway token's input zeroed with p = 0.1 (training only).
+config_id: A2.1
+description: SurvPath + pathway masking p=0.1
+model: survpath
+pathway_mask_p: 0.1

@@ -12,6 +12,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler, RandomSampler, SequentialSampler
 
+from survext.augment.rna import augment_genes, mask_pathways
 from survext.augment.wsi import augment_bag, select_slides
 
 from .bins import assign_bins, compute_bin_edges
@@ -108,11 +109,13 @@ class SurvDataset(Dataset):
 
     def __getitem__(self, i):
         cid = self.ids[i]
-        x = self.rna[i]
+        x = augment_genes(self.rna[i], self.aug.get("gene_dropout_p", 0.0), self.aug.get("rna_noise_std", 0.0))
+        pathways = mask_pathways([x[torch.from_numpy(ix)] for ix in self.fold.pathway_idx],
+                                 self.aug.get("pathway_mask_p", 0.0))
         item = {
             "case_id": cid,
             "rna": x,                                                     # all genes (SNN)
-            "pathways": [x[torch.from_numpy(ix)] for ix in self.fold.pathway_idx],  # SurvPath
+            "pathways": pathways,                                         # SurvPath
             "bin": torch.tensor(self.bin[i]),
             "time": torch.tensor(self.time[i]),
             "censor": torch.tensor(self.censor[i]),
