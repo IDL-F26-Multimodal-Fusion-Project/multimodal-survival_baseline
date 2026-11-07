@@ -1,0 +1,5 @@
+# A2.3: R0 + RNA noise: Gaussian sd 0.05 on the scaled (0-1) values (training only).
+config_id: A2.3
+description: SurvPath + RNA noise sd=0.05
+model: survpath
+rna_noise_std: 0.05

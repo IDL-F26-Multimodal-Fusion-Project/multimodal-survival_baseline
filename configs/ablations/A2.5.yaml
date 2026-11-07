@@ -1,0 +1,5 @@
+# A2.5: R0 with per-gene z-score scaling fit on the training fold.
+config_id: A2.5
+description: SurvPath, per-gene z-scored RNA
+model: survpath
+scaling: zscore_gene
