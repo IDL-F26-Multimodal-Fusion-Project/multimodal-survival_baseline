@@ -17,9 +17,12 @@ import torch
 def select_slides(slides: list, slide_drop_p: float, rng: np.random.Generator | None = None) -> list:
     if slide_drop_p <= 0 or len(slides) < 2:
         return slides
-    rng = rng or np.random
-    keep = [s for s in slides if rng.random() >= slide_drop_p]
-    return keep or [slides[rng.integers(len(slides))]]
+    draw = rng.random if rng is not None else np.random.random
+    keep = [s for s in slides if draw() >= slide_drop_p]
+    if keep:
+        return keep
+    k = rng.integers(len(slides)) if rng is not None else np.random.randint(len(slides))
+    return [slides[k]]
 
 
 def augment_bag(feats: torch.Tensor, patch_mask_p: float = 0.0, feat_noise_std: float = 0.0,
