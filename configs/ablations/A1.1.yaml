@@ -1,0 +1,5 @@
+# A1.1: R0 with 1,024 instead of 4,096 random patches per patient per epoch (training only).
+config_id: A1.1
+description: SurvPath, 1024 patches per epoch
+model: survpath
+n_patches: 1024

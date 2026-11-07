@@ -12,6 +12,8 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler, RandomSampler, SequentialSampler
 
+from survext.augment.wsi import augment_bag, select_slides
+
 from .bins import assign_bins, compute_bin_edges
 from .cohort import Cohort
 from .scaling import RNAScaler
@@ -52,11 +54,13 @@ class SurvDataset(Dataset):
 
     def __init__(self, fold: FoldData, ids: list, features_dir: str | None, train: bool,
                  n_patches: int = 4096, need_wsi: bool = True, pad_to_n_patches: bool = True,
-                 feature_cache: dict | None = None, clin_shuffle_seed: int | None = None):
+                 feature_cache: dict | None = None, clin_shuffle_seed: int | None = None,
+                 aug: dict | None = None):
         self.fold, self.ids, self.features_dir = fold, list(ids), features_dir
         self.train, self.n_patches, self.need_wsi = train, n_patches, need_wsi
         self.pad = pad_to_n_patches
         self.cache = feature_cache  # optional dict case_id -> tensor (tests, small runs)
+        self.aug = dict(aug or {}) if train else {}  # augmentations never touch test patients
         pts = fold.cohort.patients.loc[self.ids]
         self.time = pts["time"].values.astype(np.float32)
         self.censor = pts["censor"].values.astype(np.float32)
@@ -82,8 +86,11 @@ class SurvDataset(Dataset):
         if self.cache is not None and cid in self.cache:
             feats = self.cache[cid]
         else:
+            slides = self.fold.cohort.slides[cid]
+            if self.train:
+                slides = select_slides(slides, self.aug.get("slide_drop_p", 0.0))
             parts = [torch.load(os.path.join(self.features_dir, f"{s}.pt"), map_location="cpu")
-                     for s in self.fold.cohort.slides[cid]]
+                     for s in slides]
             feats = torch.cat(parts, dim=0)
         feats = feats.float()
         if not self.train:
@@ -96,7 +103,8 @@ class SurvDataset(Dataset):
         if self.pad and k < self.n_patches:
             # main.py zero-pads small slides to n_patches and does not mask the padding
             feats = torch.cat([feats, torch.zeros(self.n_patches - k, feats.shape[1])], dim=0)
-        return feats
+        return augment_bag(feats, self.aug.get("patch_mask_p", 0.0), self.aug.get("feat_noise_std", 0.0),
+                           self.aug.get("feat_dropout_p", 0.0))
 
     def __getitem__(self, i):
         cid = self.ids[i]
