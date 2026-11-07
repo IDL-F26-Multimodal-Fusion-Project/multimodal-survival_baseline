@@ -285,6 +285,60 @@ def test_modality_dropout_and_test_drop():
         forward(build_model("survpath", sizes, 15, 4, 16), "survpath", batch, "cpu", drop="wsi")
 
 
+def test_slide_augmentations():
+    from survext.augment.wsi import augment_bag, select_slides
+    feats = torch.cat([torch.randn(300, 8) + 5, torch.zeros(100, 8)])  # 100 rows of padding
+    assert augment_bag(feats) is feats                                    # off: untouched
+    torch.manual_seed(0)
+    m = augment_bag(feats, patch_mask_p=0.25)
+    zero_real = (m[:300].abs().sum(1) == 0).float().mean().item()
+    assert 0.15 < zero_real < 0.35 and (m[300:] == 0).all()
+    n = augment_bag(feats, feat_noise_std=0.1)
+    assert not torch.equal(n[:300], feats[:300]) and (n[300:] == 0).all()
+    assert torch.allclose(n[:300], feats[:300], atol=1.0)
+    rng = np.random.default_rng(0)
+    assert select_slides(["a"], 0.9, rng) == ["a"]
+    np.random.seed(0)
+    for r in (rng, None):  # Generator and the legacy np.random used by the dataset workers
+        for _ in range(50):
+            kept = select_slides(["a", "b", "c"], 0.9, r)
+            assert 1 <= len(kept) <= 3 and set(kept) <= {"a", "b", "c"}
+
+
+def test_rna_augmentations():
+    from survext.augment.rna import augment_genes, mask_pathways
+    x = torch.rand(1000) + 0.5
+    assert augment_genes(x) is x
+    torch.manual_seed(0)
+    d = augment_genes(x, gene_dropout_p=0.1)
+    assert 0.05 < (d == 0).float().mean().item() < 0.15
+    nz = augment_genes(x, rna_noise_std=0.05)
+    assert 0.03 < (nz - x).std().item() < 0.07
+    paths = [torch.ones(4) for _ in range(200)]
+    masked = mask_pathways(paths, 0.1)
+    n_zero = sum(bool((p == 0).all()) for p in masked)
+    assert 5 <= n_zero <= 40 and mask_pathways(paths, 0.0) is paths
+
+
+def test_mixup_keeps_label_class_and_test_untouched(synth):
+    from survext.augment.mixup import draw_lambda, mix_bags
+    assert all(0.5 <= draw_lambda(0.4) <= 1.0 for _ in range(100))
+    a, b = torch.zeros(10, 3), torch.ones(10, 3)
+    assert mix_bags(a, b, 0.7).sum().item() == 3 * 3      # 7 rows from a, 3 from b
+    coh = _cohort(synth)
+    tr, te = load_split(synth["paths"]["split_dir"], 0, "/")
+    fd = FoldData(coh, tr, te)
+    aug = {"mixup_p": 1.0, "gene_dropout_p": 0.5, "patch_mask_p": 0.5}
+    ds = SurvDataset(fd, fd.train_ids, None, train=True, n_patches=30, feature_cache=synth["cache"], aug=aug)
+    np.random.seed(0); torch.manual_seed(0)
+    for i in range(10):
+        it = ds[i]
+        assert int(it["bin"]) == ds.bin[i] and float(it["censor"]) == ds.censor[i] and it["wsi"].shape == (30, 4 * 4)
+        assert not torch.equal(it["rna"], ds.rna[i])                       # mixed with a partner
+    te_ds = SurvDataset(fd, fd.test_ids, None, train=False, feature_cache=synth["cache"], aug=aug)
+    assert te_ds.aug == {} and torch.equal(te_ds[0]["rna"], te_ds.rna[0])  # test patients never augmented
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])
