@@ -13,6 +13,13 @@ E1 clinical data (clin_mode):
             to the head input (late fusion).
   clin_vars picks the variables (leave-one-variable-out); clin_mask_p replaces each
   variable by its "unknown" value with that probability during training.
+
+E2 modality dropout (mod_drop_p, mod_drop_fill):
+  During training, with probability p the slide is removed, and with another p the RNA
+  is removed (never both). A removed slide becomes one "missing slide" token; removed RNA
+  becomes one "missing" token per pathway. fill "token": learned tokens (start at zero);
+  fill "zero": fixed zeros. forward(drop="wsi" | "rna") removes a modality at test time
+  (S4 missing-modality test); models trained without learned tokens use zeros there.
 """
 from __future__ import annotations
 
@@ -61,11 +68,13 @@ class ClinicalEncoder(nn.Module):
 class SurvPathExt(SurvPath):
     def __init__(self, omic_sizes, wsi_embedding_dim=1024, num_classes=4, dropout=0.1,
                  wsi_projection_dim=256, clin_mode: str = "none", clin_vars=CLIN_VARS,
-                 clin_mask_p: float = 0.0):
+                 clin_mask_p: float = 0.0, mod_drop_p: float = 0.0, mod_drop_fill: str = "token"):
         super().__init__(omic_sizes=omic_sizes, wsi_embedding_dim=wsi_embedding_dim, dropout=dropout,
                          num_classes=num_classes, wsi_projection_dim=wsi_projection_dim)
         if clin_mode not in ("none", "tokens", "late"):
             raise ValueError(f"clin_mode {clin_mode}")
+        if mod_drop_fill not in ("token", "zero") or not 0 <= mod_drop_p <= 0.5:
+            raise ValueError(f"mod_drop_p {mod_drop_p} / mod_drop_fill {mod_drop_fill}")
         d, half = wsi_projection_dim, wsi_projection_dim // 2
         self.n_path, self.clin_mode = len(omic_sizes), clin_mode
         self.n_clin_tok = len(clin_vars) if clin_mode == "tokens" else 0
@@ -78,10 +87,29 @@ class SurvPathExt(SurvPath):
             else:
                 self.clin_proj = nn.Sequential(nn.Linear(d, half), nn.ReLU())
             self.to_logits = nn.Sequential(nn.Linear(d + half, d // 4), nn.ReLU(), nn.Linear(d // 4, num_classes))
+        self.mod_drop_p = mod_drop_p
+        self.learned_missing = mod_drop_p > 0 and mod_drop_fill == "token"
+        if self.learned_missing:  # zero init: no random draws, so the other weights match R0's init
+            self.miss_wsi = nn.Parameter(torch.zeros(1, 1, d))
+            self.miss_path = nn.Parameter(torch.zeros(1, self.n_path, d))
 
-    def forward(self, x_path, x_omic, clinical=None):
+    def _remove(self, which: str, x: torch.Tensor) -> torch.Tensor:
+        if which == "wsi":
+            return self.miss_wsi if self.learned_missing else x.new_zeros(1, 1, x.shape[-1])
+        return self.miss_path if self.learned_missing else torch.zeros_like(x)
+
+    def forward(self, x_path, x_omic, clinical=None, drop=None):
         h_path = torch.stack([net(x.float()) for net, x in zip(self.sig_networks, x_omic)]).unsqueeze(0)
         wsi = self.wsi_projection_net(x_path)
+        if drop is None and self.training and self.mod_drop_p > 0:
+            u = float(torch.rand(()))
+            drop = "wsi" if u < self.mod_drop_p else ("rna" if u < 2 * self.mod_drop_p else None)
+        if drop == "wsi":
+            wsi = self._remove("wsi", wsi)
+        elif drop == "rna":
+            h_path = self._remove("rna", h_path)
+        elif drop is not None:
+            raise ValueError(f"drop {drop}")
         c = self.clin(clinical, x_path.device) if self.clin_mode != "none" else None
 
         group = [h_path, c] if self.clin_mode == "tokens" else [h_path]

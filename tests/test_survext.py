@@ -189,10 +189,14 @@ def test_train_clinical_tokens_end_to_end(synth, tmp_path, monkeypatch):
     import survext.train.train_survival as T
     monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
     cfg = load_config(None, ["model=survpath_ext", "clin_mode=tokens", "clin_mask_p=0.3", "clin_shuffle=true",
-                             "epochs=1", "n_patches=32", "wsi_dim=16", "config_id=T_clin"])
+                             "mod_drop_p=0.2", "epochs=1", "n_patches=32", "wsi_dim=16", "config_id=T_clin"])
     rec = run(cfg, "luad", 0, 1, None, str(tmp_path), root="/", feature_cache=synth["cache"],
               device=torch.device("cpu"))
     assert 0 <= rec["cindex"] <= 1 and rec["config"]["clin_mode"] == "tokens"
+    # S4: every survpath_ext run is also scored without slides and without RNA
+    assert 0 <= rec["cindex_no_wsi"] <= 1 and 0 <= rec["cindex_no_rna"] <= 1
+    pred = pd.read_csv(tmp_path / "survext" / "T_clin" / "luad" / "seed1" / "fold0" / "predictions.csv")
+    assert {"risk_no_wsi", "risk_no_rna"} <= set(pred.columns)
 
 
 def test_inner_val_and_early_stopping(synth, tmp_path, monkeypatch):
@@ -247,6 +251,38 @@ def test_clinical_modes(mode):
     assert torch.isfinite(out2).all() and not torch.allclose(out, out2)
     if mode == "tokens":
         assert m.cross_attender.num_pathways == len(sizes) + 3
+
+
+def test_modality_dropout_and_test_drop():
+    from survext.models.factory import build_model, forward
+    sizes = [5, 7, 3]
+    torch.manual_seed(3); r0 = build_model("survpath_ext", sizes, 15, 4, 16)
+    torch.manual_seed(3); m = build_model("survpath_ext", sizes, 15, 4, 16, mod_drop_p=0.3)
+    # learned missing tokens start at zero and leave every other initial weight as in R0
+    shared = {k: v for k, v in m.state_dict().items() if not k.startswith("miss_")}
+    assert all(torch.equal(v, r0.state_dict()[k]) for k, v in shared.items())
+    m.eval()
+    batch = _ext_batch(sizes)
+    full = forward(m, "survpath_ext", batch, "cpu")
+    no_wsi = forward(m, "survpath_ext", batch, "cpu", drop="wsi")
+    no_rna = forward(m, "survpath_ext", batch, "cpu", drop="rna")
+    assert not torch.allclose(full, no_wsi) and not torch.allclose(full, no_rna)
+    # the slide is really gone: other patches give the same output
+    other = dict(batch, wsi=torch.randn(1, 33, 16))
+    assert torch.allclose(no_wsi, forward(m, "survpath_ext", other, "cpu", drop="wsi"))
+    # training draws: about p slide drops and p RNA drops, never both
+    m.train()
+    torch.manual_seed(0)
+    seen = {"wsi": 0, "rna": 0}
+    orig = m._remove
+    m._remove = lambda which, x: (seen.__setitem__(which, seen[which] + 1), orig(which, x))[1]
+    for _ in range(400):
+        forward(m, "survpath_ext", batch, "cpu")
+    assert 80 <= seen["wsi"] <= 160 and 80 <= seen["rna"] <= 160
+    with pytest.raises(ValueError):
+        build_model("survpath_ext", sizes, 15, 4, 16, mod_drop_p=0.6)
+    with pytest.raises(ValueError):
+        forward(build_model("survpath", sizes, 15, 4, 16), "survpath", batch, "cpu", drop="wsi")
 
 
 def test_clin_vars_and_shuffle(synth):

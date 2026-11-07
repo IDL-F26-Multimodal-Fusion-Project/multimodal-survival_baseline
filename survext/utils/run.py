@@ -44,6 +44,9 @@ DEFAULTS = {
     "clin_vars": ["age", "stage", "grade"],
     "clin_mask_p": 0.0,           # training: replace each variable by "unknown" with this probability
     "clin_shuffle": False,        # E1.5 control: permute clinical rows across patients (train and test separately)
+    # E2 modality dropout (model: survpath_ext)
+    "mod_drop_p": 0.0,            # training: drop the slide with p, the RNA with another p (never both)
+    "mod_drop_fill": "token",     # token (learned missing tokens) | zero
 }
 
 

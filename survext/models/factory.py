@@ -16,7 +16,7 @@ from survext.models.survpath_ext import SurvPathExt
 MODELS = ("survpath", "abmil", "snn", "survpath_ext")
 NEEDS_WSI = {"survpath": True, "abmil": True, "snn": False, "survpath_ext": True}
 # config keys passed to SurvPathExt (all off by default; see survext/utils/run.py)
-EXT_KEYS = ("clin_mode", "clin_vars", "clin_mask_p")
+EXT_KEYS = ("clin_mode", "clin_vars", "clin_mask_p", "mod_drop_p", "mod_drop_fill")
 
 
 def build_model(name: str, omic_sizes: list, n_genes: int, n_classes: int = 4,
@@ -39,8 +39,11 @@ def build_model(name: str, omic_sizes: list, n_genes: int, n_classes: int = 4,
     raise ValueError(f"unknown model {name}; choose from {MODELS}")
 
 
-def forward(model, name: str, batch: dict, device) -> torch.Tensor:
-    """Return logits of shape [1, n_classes]."""
+def forward(model, name: str, batch: dict, device, drop: str | None = None) -> torch.Tensor:
+    """Return logits of shape [1, n_classes]. drop="wsi"/"rna" (survpath_ext only) removes
+    that modality, for the missing-modality test."""
+    if drop is not None and name != "survpath_ext":
+        raise ValueError("drop is only supported for survpath_ext")
     if name == "survpath":
         args = {"x_path": batch["wsi"].to(device), "return_attn": False}
         for i, p in enumerate(batch["pathways"]):
@@ -52,7 +55,7 @@ def forward(model, name: str, batch: dict, device) -> torch.Tensor:
         out = model(data_omics=batch["rna"].to(device))
     elif name == "survpath_ext":
         out = model(x_path=batch["wsi"].to(device), x_omic=[p.to(device) for p in batch["pathways"]],
-                    clinical=batch["clinical"])
+                    clinical=batch["clinical"], drop=drop)
     else:
         raise ValueError(name)
     return out.view(1, -1)
