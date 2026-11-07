@@ -1,0 +1,7 @@
+# E1.4c: E1.1 without grade. Not run on LUAD: grade is unknown for every LUAD patient,
+# so on LUAD this is E1.1 with one constant token fewer.
+config_id: E1.4c
+description: SurvPath + clinical tokens without grade
+model: survpath_ext
+clin_mode: tokens
+clin_vars: [age, stage]

@@ -159,7 +159,7 @@ def test_evaluate_returns_all_metrics():
 
 
 # ---------------------------------------------------------------- end to end
-@pytest.mark.parametrize("model", ["survpath", "abmil", "snn"])
+@pytest.mark.parametrize("model", ["survpath", "abmil", "snn", "survpath_ext"])
 def test_train_one_fold(synth, tmp_path, model, monkeypatch):
     import survext.train.train_survival as T
     import survext.data.cohort as C
@@ -185,6 +185,16 @@ def test_same_seed_same_result(synth, tmp_path, monkeypatch):
     assert r1["cindex"] == r2["cindex"]
 
 
+def test_train_clinical_tokens_end_to_end(synth, tmp_path, monkeypatch):
+    import survext.train.train_survival as T
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    cfg = load_config(None, ["model=survpath_ext", "clin_mode=tokens", "clin_mask_p=0.3", "clin_shuffle=true",
+                             "epochs=1", "n_patches=32", "wsi_dim=16", "config_id=T_clin"])
+    rec = run(cfg, "luad", 0, 1, None, str(tmp_path), root="/", feature_cache=synth["cache"],
+              device=torch.device("cpu"))
+    assert 0 <= rec["cindex"] <= 1 and rec["config"]["clin_mode"] == "tokens"
+
+
 def test_inner_val_and_early_stopping(synth, tmp_path, monkeypatch):
     import survext.train.train_survival as T
     monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
@@ -204,6 +214,54 @@ def test_inner_val_and_early_stopping(synth, tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         run(load_config(None, base + ["early_stopping=true"]), "luad", 0, 1, None, str(tmp_path / "bad"),
             root="/", device=torch.device("cpu"))
+
+
+def _ext_batch(n_path_genes, n_patches=20, dim=16, clinical=None):
+    torch.manual_seed(0)
+    return {"wsi": torch.randn(1, n_patches, dim), "pathways": [torch.rand(g) for g in n_path_genes],
+            "clinical": [clinical or {"age": 61.0, "is_female": 1.0, "stage": 2.0, "grade": 4.0}]}
+
+
+def test_survpath_ext_off_equals_survpath():
+    from survext.models.factory import build_model, forward
+    sizes = [5, 7, 3]
+    torch.manual_seed(3); a = build_model("survpath", sizes, 15, 4, 16)
+    torch.manual_seed(3); b = build_model("survpath_ext", sizes, 15, 4, 16)
+    a.eval(); b.eval()
+    batch = _ext_batch(sizes)
+    assert torch.allclose(forward(a, "survpath", batch, "cpu"), forward(b, "survpath_ext", batch, "cpu"))
+    assert set(a.state_dict()) == set(b.state_dict())  # R0 checkpoints load into survpath_ext
+
+
+@pytest.mark.parametrize("mode", ["tokens", "late"])
+def test_clinical_modes(mode):
+    from survext.models.factory import build_model, forward
+    sizes = [5, 7, 3]
+    m = build_model("survpath_ext", sizes, 15, 4, 16, clin_mode=mode)
+    m.eval()
+    out = forward(m, "survpath_ext", _ext_batch(sizes), "cpu")
+    assert out.shape == (1, 4) and torch.isfinite(out).all()
+    # the clinical values change the output; a missing age (NaN) still works
+    out2 = forward(m, "survpath_ext", _ext_batch(sizes, clinical={"age": float("nan"), "is_female": 0.0,
+                                                                    "stage": 0.0, "grade": 1.0}), "cpu")
+    assert torch.isfinite(out2).all() and not torch.allclose(out, out2)
+    if mode == "tokens":
+        assert m.cross_attender.num_pathways == len(sizes) + 3
+
+
+def test_clin_vars_and_shuffle(synth):
+    from survext.models.survpath_ext import ClinicalEncoder
+    enc = ClinicalEncoder(8, ["stage", "grade"])
+    assert enc.forward([{"age": 50.0, "stage": 1.0, "grade": 2.0}], "cpu").shape == (1, 2, 8)
+    with pytest.raises(ValueError):
+        ClinicalEncoder(8, ["bmi"])
+    coh = _cohort(synth)
+    tr, te = load_split(synth["paths"]["split_dir"], 0, "/")
+    fd = FoldData(coh, tr, te)
+    a = SurvDataset(fd, fd.train_ids, None, train=True, need_wsi=False)
+    b = SurvDataset(fd, fd.train_ids, None, train=True, need_wsi=False, clin_shuffle_seed=1)
+    assert sorted(a.clin["age"].tolist()) == sorted(b.clin["age"].tolist())   # same values ...
+    assert not a.clin["age"].equals(b.clin["age"])                            # ... other patients
 
 
 def test_batch_skips_finished_and_survives_failures(synth, tmp_path, monkeypatch):

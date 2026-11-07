@@ -30,7 +30,7 @@ from utils.loss_func import NLLSurvLoss  # noqa: E402
 from survext.data.cohort import default_paths, inner_validation_split, load_cohort, load_split  # noqa: E402
 from survext.data.dataset import FoldData, SurvDataset, make_loader  # noqa: E402
 from survext.eval.metrics import evaluate, harrell_cindex, hazards_to_survival  # noqa: E402
-from survext.models.factory import NEEDS_WSI, build_model, forward  # noqa: E402
+from survext.models.factory import EXT_KEYS, NEEDS_WSI, build_model, forward  # noqa: E402
 from survext.utils.run import git_info, load_config, run_dir, set_seed, write_record  # noqa: E402
 
 
@@ -82,17 +82,20 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
     need_wsi = NEEDS_WSI[name]
     common = dict(features_dir=features_dir, n_patches=cfg["n_patches"], need_wsi=need_wsi,
                   pad_to_n_patches=cfg["pad_to_n_patches"], feature_cache=feature_cache)
-    ds_tr = SurvDataset(fd, fd.train_ids, train=True, **common)
-    ds_te = SurvDataset(fd, fd.test_ids, train=False, **common)
+    shuf = (lambda k: 1000 * seed + 10 * fold + k) if cfg["clin_shuffle"] else (lambda k: None)
+    ds_tr = SurvDataset(fd, fd.train_ids, train=True, clin_shuffle_seed=shuf(1), **common)
+    ds_te = SurvDataset(fd, fd.test_ids, train=False, clin_shuffle_seed=shuf(2), **common)
     g = torch.Generator().manual_seed(seed)
     nw = cfg["num_workers"] if device.type == "cuda" else 0
     dl_tr = make_loader(ds_tr, cfg["weighted_sample"], nw, g)
     dl_te = make_loader(ds_te, False, nw)
-    dl_val = make_loader(SurvDataset(fd, val_ids, train=False, **common), False, nw) if val_ids else None
+    dl_val = (make_loader(SurvDataset(fd, val_ids, train=False, clin_shuffle_seed=shuf(3), **common), False, nw)
+              if val_ids else None)
     pts_all = coh.patients
 
     model = build_model(name, coh.omic_sizes, coh.rna.shape[1], cfg["n_bins"], cfg["wsi_dim"],
-                        composition_file=os.path.join(root, f"datasets_csv/pathway_compositions/{cfg['pathway_set']}_comps.csv"))
+                        composition_file=os.path.join(root, f"datasets_csv/pathway_compositions/{cfg['pathway_set']}_comps.csv"),
+                        **{k: cfg[k] for k in EXT_KEYS})
     model.to(device)
     if cfg["optimizer"] == "radam":
         opt = RAdam(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])

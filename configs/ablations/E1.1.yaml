@@ -1,0 +1,5 @@
+# E1.1: R0 + clinical tokens (age, stage, grade) in the pathway attention group.
+config_id: E1.1
+description: SurvPath + clinical tokens in attention
+model: survpath_ext
+clin_mode: tokens

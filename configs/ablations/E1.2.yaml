@@ -1,0 +1,5 @@
+# E1.2: R0 + clinical data by late fusion (clinical tokens skip attention, join at the head).
+config_id: E1.2
+description: SurvPath + clinical late fusion
+model: survpath_ext
+clin_mode: late
