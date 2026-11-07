@@ -12,6 +12,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler, RandomSampler, SequentialSampler
 
+from survext.augment.mixup import draw_lambda, mix_bags
 from survext.augment.rna import augment_genes, mask_pathways
 from survext.augment.wsi import augment_bag, select_slides
 
@@ -107,22 +108,40 @@ class SurvDataset(Dataset):
         return augment_bag(feats, self.aug.get("patch_mask_p", 0.0), self.aug.get("feat_noise_std", 0.0),
                            self.aug.get("feat_dropout_p", 0.0))
 
+    def _partner(self, i):
+        """A3: another training patient from the same (bin, censorship) class, or None."""
+        if not self.train or self.aug.get("mixup_p", 0.0) <= 0 or np.random.random() >= self.aug["mixup_p"]:
+            return None
+        cls = self.bin * 2 + self.censor.astype(np.int64)
+        same = np.flatnonzero(cls == cls[i])
+        same = same[same != i]
+        return int(np.random.choice(same)) if len(same) else None
+
+    def _genes(self, i):
+        return augment_genes(self.rna[i], self.aug.get("gene_dropout_p", 0.0), self.aug.get("rna_noise_std", 0.0))
+
     def __getitem__(self, i):
         cid = self.ids[i]
-        x = augment_genes(self.rna[i], self.aug.get("gene_dropout_p", 0.0), self.aug.get("rna_noise_std", 0.0))
+        x, t = self._genes(i), float(self.time[i])
+        j = self._partner(i)
+        lam = draw_lambda(self.aug.get("mixup_alpha", 0.4)) if j is not None else 1.0
+        if j is not None:
+            x = lam * x + (1.0 - lam) * self._genes(j)
+            t = lam * t + (1.0 - lam) * float(self.time[j])
         pathways = mask_pathways([x[torch.from_numpy(ix)] for ix in self.fold.pathway_idx],
                                  self.aug.get("pathway_mask_p", 0.0))
         item = {
             "case_id": cid,
             "rna": x,                                                     # all genes (SNN)
             "pathways": pathways,                                         # SurvPath
-            "bin": torch.tensor(self.bin[i]),
-            "time": torch.tensor(self.time[i]),
+            "bin": torch.tensor(self.bin[i]),                             # same class as the partner
+            "time": torch.tensor(t, dtype=torch.float32),
             "censor": torch.tensor(self.censor[i]),
             "clinical": {k: float(v) for k, v in self.clin.iloc[i].items()},
         }
         if self.need_wsi:
-            item["wsi"] = self._load_wsi(cid)
+            wsi = self._load_wsi(cid)
+            item["wsi"] = mix_bags(wsi, self._load_wsi(self.ids[j]), lam) if j is not None else wsi
         return item
 
 

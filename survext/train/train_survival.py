@@ -36,7 +36,7 @@ from survext.utils.run import git_info, load_config, run_dir, set_seed, write_re
 
 # training-only augmentation keys passed to the training dataset (all off by default)
 AUG_KEYS = ("patch_mask_p", "feat_noise_std", "feat_dropout_p", "slide_drop_p",
-            "pathway_mask_p", "gene_dropout_p", "rna_noise_std")
+            "pathway_mask_p", "gene_dropout_p", "rna_noise_std", "mixup_p", "mixup_alpha")
 
 
 def cosine_with_warmup(optimizer, warmup_steps: int, total_steps: int):
