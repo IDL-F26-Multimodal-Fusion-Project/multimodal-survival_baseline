@@ -1,0 +1,7 @@
+# D_IV: control for D_ES. Train on the training fold minus ~20% of patients (whole hospitals
+# held out as an inner validation set), score the last epoch as R0 does. D_ES vs D_IV isolates
+# the effect of choosing the epoch; D_IV vs R0 is the cost of training on fewer patients.
+config_id: D_IV
+description: R0 trained without an inner-validation 20% of hospitals, last epoch tested
+model: survpath
+inner_val_frac: 0.2

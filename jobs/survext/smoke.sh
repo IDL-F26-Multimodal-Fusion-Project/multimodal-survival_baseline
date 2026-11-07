@@ -13,4 +13,4 @@ OUT="$SCRATCH/survext_smoke/$TAG"
 if [ -e "$OUT" ]; then echo "$OUT exists; pick a new tag" >&2; exit 1; fi
 python -m pytest -q tests/test_survext.py
 python -m survext.train.run_batch --configs "$@" --cohort "$COHORT" --seeds 1 --folds 0 \
-  --results_root "$OUT" --set epochs=1
+  --results_root "$OUT" --set epochs=${EPOCHS:-1}

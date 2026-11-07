@@ -1,0 +1,8 @@
+# D_ES: R0 with early stopping. ~20% of the training fold (whole hospitals) is held out as an
+# inner validation set; the test fold is scored with the epoch that had the best inner
+# validation c-index. Compare with D_IV (same patients, last epoch), never with the test fold.
+config_id: D_ES
+description: R0 with early stopping on a hospital-held-out inner validation set (20%)
+model: survpath
+inner_val_frac: 0.2
+early_stopping: true

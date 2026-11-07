@@ -27,9 +27,9 @@ if REPO not in sys.path:
 from custom_optims.radam import RAdam  # noqa: E402
 from utils.loss_func import NLLSurvLoss  # noqa: E402
 
-from survext.data.cohort import default_paths, load_cohort, load_split  # noqa: E402
+from survext.data.cohort import default_paths, inner_validation_split, load_cohort, load_split  # noqa: E402
 from survext.data.dataset import FoldData, SurvDataset, make_loader  # noqa: E402
-from survext.eval.metrics import evaluate, hazards_to_survival  # noqa: E402
+from survext.eval.metrics import evaluate, harrell_cindex, hazards_to_survival  # noqa: E402
 from survext.models.factory import NEEDS_WSI, build_model, forward  # noqa: E402
 from survext.utils.run import git_info, load_config, run_dir, set_seed, write_record  # noqa: E402
 
@@ -67,7 +67,16 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
 
     coh = load_cohort(cohort, root, cfg["label_col"], cfg["censor_col"], cfg["pathway_set"], paths)
     tr_ids, te_ids = load_split(paths["split_dir"], fold, root)
-    fd = FoldData(coh, tr_ids, te_ids, cfg["n_bins"], cfg["bin_mode"], cfg["scaling"])
+    val_ids = []
+    if cfg["early_stopping"] and not cfg["inner_val_frac"] > 0:
+        raise ValueError("early_stopping needs inner_val_frac > 0")
+    if cfg["inner_val_frac"] > 0:
+        # whole hospitals out of the training fold; bins and RNA scaling are then fit on the
+        # remaining training patients only, and the test fold is never looked at
+        tr_ids = [c for c in tr_ids if c in coh.patients.index]
+        tr_ids, val_ids = inner_validation_split(tr_ids, coh.patients["site"], cfg["inner_val_frac"], seed=seed)
+    fd = FoldData(coh, tr_ids, val_ids + te_ids, cfg["n_bins"], cfg["bin_mode"], cfg["scaling"])
+    fd.test_ids = [c for c in fd.test_ids if c not in set(val_ids)]
 
     name = cfg["model"]
     need_wsi = NEEDS_WSI[name]
@@ -79,6 +88,8 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
     nw = cfg["num_workers"] if device.type == "cuda" else 0
     dl_tr = make_loader(ds_tr, cfg["weighted_sample"], nw, g)
     dl_te = make_loader(ds_te, False, nw)
+    dl_val = make_loader(SurvDataset(fd, val_ids, train=False, **common), False, nw) if val_ids else None
+    pts_all = coh.patients
 
     model = build_model(name, coh.omic_sizes, coh.rna.shape[1], cfg["n_bins"], cfg["wsi_dim"],
                         composition_file=os.path.join(root, f"datasets_csv/pathway_compositions/{cfg['pathway_set']}_comps.csv"))
@@ -95,6 +106,7 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
 
     out_dir = run_dir(results_root, cfg, cohort, seed, fold)
     log = []
+    best = {"cindex": -1.0, "epoch": None, "state": None}
     for ep in range(cfg["epochs"]):
         model.train()
         tot = 0.0
@@ -107,9 +119,25 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
             opt.step()
             sched.step()
             tot += float(loss.item())
-        log.append({"epoch": ep, "train_loss": tot / len(dl_tr), "lr": sched.get_last_lr()[0]})
+        entry = {"epoch": ep, "train_loss": tot / len(dl_tr), "lr": sched.get_last_lr()[0]}
+        if dl_val is not None:
+            v_ids, v_logits = predict(model, name, dl_val, device)
+            v_risk, _ = hazards_to_survival(v_logits)
+            v = pts_all.loc[v_ids]
+            try:
+                entry["val_cindex"] = harrell_cindex(v["time"].values, v["event"].values, v_risk)
+            except ValueError:  # no comparable pairs (e.g. no deaths in the inner validation set)
+                entry["val_cindex"] = float("nan")
+            if entry["val_cindex"] > best["cindex"]:  # NaN never wins
+                best = {"cindex": entry["val_cindex"], "epoch": ep,
+                        "state": {k: t.detach().cpu().clone() for k, t in model.state_dict().items()}}
+        log.append(entry)
         print(f"[{cfg['config_id']} {cohort} f{fold} s{seed}] epoch {ep} loss {tot / len(dl_tr):.4f}", flush=True)
 
+    if cfg["early_stopping"]:
+        if best["state"] is None:
+            raise RuntimeError("early_stopping: no epoch had a valid inner-validation c-index")
+        model.load_state_dict(best["state"])
     ids, logits = predict(model, name, dl_te, device)
     risk, S = hazards_to_survival(logits)
     pts = coh.patients
@@ -129,7 +157,9 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
 
     record = {"config_id": cfg["config_id"], "model": name, "cohort": cohort, "fold": fold, "seed": seed,
               **metrics, "bin_edges": [float(x) for x in fd.bin_edges],
-              "n_train": len(fd.train_ids), "n_test": len(fd.test_ids),
+              "n_train": len(fd.train_ids), "n_test": len(fd.test_ids), "n_val": len(val_ids),
+              "val_cindex_last": log[-1].get("val_cindex"), "val_cindex_best": best["cindex"] if val_ids else None,
+              "best_epoch": best["epoch"], "tested_epoch": best["epoch"] if cfg["early_stopping"] else cfg["epochs"] - 1,
               "dropped_train_test": list(fd.dropped), "minutes": round((time.time() - t0) / 60, 2),
               "device": str(device), **git_info(root), "config": cfg}
     write_record(out_dir, record)

@@ -185,6 +185,27 @@ def test_same_seed_same_result(synth, tmp_path, monkeypatch):
     assert r1["cindex"] == r2["cindex"]
 
 
+def test_inner_val_and_early_stopping(synth, tmp_path, monkeypatch):
+    import survext.train.train_survival as T
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    base = ["model=snn", "epochs=3"]
+    r0 = run(load_config(None, base), "luad", 0, 1, None, str(tmp_path / "r0"), root="/", device=torch.device("cpu"))
+    iv = run(load_config(None, base + ["inner_val_frac=0.2", "config_id=IV"]), "luad", 0, 1, None,
+             str(tmp_path / "iv"), root="/", device=torch.device("cpu"))
+    es = run(load_config(None, base + ["inner_val_frac=0.2", "early_stopping=true", "config_id=ES"]), "luad", 0, 1,
+             None, str(tmp_path / "es"), root="/", device=torch.device("cpu"))
+    # default is unchanged: no validation set, last epoch tested
+    assert r0["n_val"] == 0 and r0["val_cindex_best"] is None and r0["tested_epoch"] == 2
+    # inner validation comes out of the training fold only; the test fold is untouched
+    assert iv["n_val"] > 0 and iv["n_train"] + iv["n_val"] == r0["n_train"] and iv["n_test"] == r0["n_test"]
+    log = pd.read_csv(tmp_path / "iv" / "survext" / "IV" / "luad" / "seed1" / "fold0" / "train_log.csv")
+    assert "val_cindex" in log and len(log) == 3
+    assert es["tested_epoch"] == es["best_epoch"] and 0 <= es["best_epoch"] <= 2
+    with pytest.raises(ValueError):
+        run(load_config(None, base + ["early_stopping=true"]), "luad", 0, 1, None, str(tmp_path / "bad"),
+            root="/", device=torch.device("cpu"))
+
+
 def test_batch_skips_finished_and_survives_failures(synth, tmp_path, monkeypatch):
     import survext.train.run_batch as B
     import survext.train.train_survival as T
