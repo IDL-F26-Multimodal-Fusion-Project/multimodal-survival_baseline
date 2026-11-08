@@ -34,7 +34,7 @@ from survext.eval.stats import bootstrap_cindex  # noqa: E402
 
 # reference for each paired comparison (default R0)
 REFS = {"R0": None, "B1": "R0", "B2": "R0", "B2h": "R0", "B3": "R0", "B4": "R0",
-        "S1_R0": "R0", "S1_B4": "B4", "S1_B3": "B3", "B5": "B4", "D_ES": "D_IV", "D3a": "B3", "D3b": "B4",
+        "S1_R0": "R0", "S1_B4": "B4", "S1_B3": "B3", "S1_B1": "B1", "S1_B2": "B2", "S1_B2h": "B2h", "S1_F": "F", "B5": "B4", "D_ES": "D_IV", "D3a": "B3", "D3b": "B4",
         "E1.5": "E1.1", "E3.5c": "E3.5a", "E3.5d": "E3.5b"}
 METRICS = ("cindex", "cindex_ipcw", "ibs")
 
