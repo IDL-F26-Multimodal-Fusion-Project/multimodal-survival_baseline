@@ -51,6 +51,17 @@ def subsample_train(pts, tr_ids: list, frac: float, fold: int) -> list:
     return [c for c in tr_ids if c in keep]
 
 
+def cox_loss(score: torch.Tensor, time: torch.Tensor, event: torch.Tensor) -> torch.Tensor:
+    """Negative Cox partial log-likelihood (Breslow ties) for one batch; higher score = higher risk.
+    Returns None when the batch has no event (nothing to learn from)."""
+    if event.sum() == 0:
+        return None
+    order = torch.argsort(time, descending=True)
+    s, e = score[order], event[order]
+    log_risk_set = torch.logcumsumexp(s, dim=0)  # risk set of patient i = everyone with time >= t_i
+    return -((s - log_risk_set) * e).sum() / e.sum()
+
+
 def cosine_with_warmup(optimizer, warmup_steps: int, total_steps: int):
     """Same curve as transformers.get_cosine_schedule_with_warmup (used by main.py)."""
     def f(step):
@@ -106,6 +117,8 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
 
     name = cfg["model"]
     need_wsi = NEEDS_WSI[name]
+    if features_dir and "{fold}" in features_dir:  # per-fold features (e.g. prototypes fit on the training fold)
+        features_dir = features_dir.format(fold=max(fold, 0) if fold >= 0 else "all")
     common = dict(features_dir=features_dir, n_patches=cfg["n_patches"], need_wsi=need_wsi,
                   pad_to_n_patches=cfg["pad_to_n_patches"], feature_cache=feature_cache)
     shuf = (lambda k: 1000 * seed + 10 * fold + k) if cfg["clin_shuffle"] else (lambda k: None)
@@ -137,8 +150,12 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
         opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     else:
         raise ValueError(cfg["optimizer"])
-    steps = len(dl_tr) * cfg["epochs"]
-    sched = cosine_with_warmup(opt, cfg["warmup_epochs"] * len(dl_tr), steps)
+    if cfg["loss"] not in ("nll", "cox"):
+        raise ValueError(f"loss {cfg['loss']}")
+    bs = cfg["cox_batch"] if cfg["loss"] == "cox" else 1
+    steps_per_epoch = -(-len(dl_tr) // bs)
+    steps = steps_per_epoch * cfg["epochs"]
+    sched = cosine_with_warmup(opt, cfg["warmup_epochs"] * steps_per_epoch, steps)
     loss_fn = NLLSurvLoss(alpha=cfg["alpha_surv"])
 
     out_dir = run_dir(results_root, cfg, cohort, seed, fold)
@@ -146,17 +163,37 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
     best = {"cindex": -1.0, "epoch": None, "state": None}
     for ep in range(cfg["epochs"]):
         model.train()
-        tot = 0.0
-        for b in dl_tr:
-            opt.zero_grad()
-            h = forward(model, name, b, device)
-            # NLLSurvLoss adds the [batch, 1] dimension itself, so pass 1-D tensors (as main.py)
-            loss = loss_fn(h=h, y=b["bin"].to(device), t=b["time"].to(device), c=b["censor"].to(device))
-            loss.backward()
-            opt.step()
-            sched.step()
-            tot += float(loss.item())
-        entry = {"epoch": ep, "train_loss": tot / len(dl_tr), "lr": sched.get_last_lr()[0]}
+        tot, n_steps = 0.0, 0
+        if cfg["loss"] == "nll":
+            for b in dl_tr:
+                opt.zero_grad()
+                h = forward(model, name, b, device)
+                # NLLSurvLoss adds the [batch, 1] dimension itself, so pass 1-D tensors (as main.py)
+                loss = loss_fn(h=h, y=b["bin"].to(device), t=b["time"].to(device), c=b["censor"].to(device))
+                loss.backward()
+                opt.step()
+                sched.step()
+                tot += float(loss.item())
+                n_steps += 1
+        else:  # Cox partial likelihood over batches of cox_batch patients (score = risk = -sum(S))
+            buf = []
+            items = list(dl_tr)
+            for i, b in enumerate(items):
+                h = forward(model, name, b, device)
+                score = -torch.cumprod(1 - torch.sigmoid(h), dim=1).sum(dim=1)
+                buf.append((score, b["time"].to(device), 1.0 - b["censor"].to(device)))
+                if len(buf) == bs or i == len(items) - 1:
+                    sc, t, e = (torch.cat(x) for x in zip(*buf))
+                    buf = []
+                    loss = cox_loss(sc, t, e)
+                    opt.zero_grad()
+                    if loss is not None:
+                        loss.backward()
+                        opt.step()
+                        tot += float(loss.item())
+                        n_steps += 1
+                    sched.step()
+        entry = {"epoch": ep, "train_loss": tot / max(n_steps, 1), "lr": sched.get_last_lr()[0]}
         if dl_val is not None:
             v_ids, v_logits = predict(model, name, dl_val, device)
             v_risk, _ = hazards_to_survival(v_logits)
@@ -169,7 +206,7 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
                 best = {"cindex": entry["val_cindex"], "epoch": ep,
                         "state": {k: t.detach().cpu().clone() for k, t in model.state_dict().items()}}
         log.append(entry)
-        print(f"[{cfg['config_id']} {cohort} f{fold} s{seed}] epoch {ep} loss {tot / len(dl_tr):.4f}", flush=True)
+        print(f"[{cfg['config_id']} {cohort} f{fold} s{seed}] epoch {ep} loss {entry['train_loss']:.4f}", flush=True)
 
     if fold < 0:
         if cfg["early_stopping"]:

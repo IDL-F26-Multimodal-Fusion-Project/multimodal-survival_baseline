@@ -50,6 +50,8 @@ DEFAULTS = {
     "single_branch": None,        # D3: rna | wsi = train and test on that branch only
     "attn_heads": 1,              # D4a: attention heads (total width unchanged)
     "attn_blocks": 1,             # D4b: attention + feed-forward blocks
+    "loss": "nll",                # nll (4-bin discrete time, batch 1) | cox (partial likelihood, exploratory)
+    "cox_batch": 64,              # patients per optimiser step with loss: cox
     # A1 slide augmentations, training only (survext/augment/wsi.py)
     "patch_mask_p": 0.0,
     "feat_noise_std": 0.0,

@@ -72,7 +72,7 @@ def main(argv=None):
     cfgs = [load_config(p, a.set) for p in a.configs]
     for c in cfgs:
         feats = a.features_dir or os.path.join(os.environ.get("FEATURES_ROOT", ""), c["encoder"], "pt_files")
-        if NEEDS_WSI[c["model"]] and not os.path.isdir(feats):
+        if NEEDS_WSI[c["model"]] and not os.path.isdir(feats.replace("{fold}", "0")):
             sys.exit(f"features dir not found: {feats} (source scripts/narval/env.sh or pass --features_dir)")
     os.chdir(REPO)
     out = run_all(a.configs, a.cohort, a.seeds, a.folds, a.set, a.features_dir, a.results_root)
