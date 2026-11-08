@@ -1,0 +1,7 @@
+model,trainable_parameters,tile_feature_dim,inputs,token_width,output
+B3 SNN,1152772,1024,4241 genes,,4 discrete hazards -> risk
+B4 ABMIL (UNI),461061,1024,N tiles x 1024; 50 pathways (4241 genes),,4 discrete hazards -> risk
+R0 SurvPath (UNI),5534020,1024,N tiles x 1024; 50 pathways (4241 genes),256,4 discrete hazards -> risk
+F SurvPath + clinical late fusion (UNI),5578436,1024,N tiles x 1024; 50 pathways (4241 genes),256,4 discrete hazards -> risk
+Fc F on CTransPath,5512900,768,N tiles x 768; 50 pathways (4241 genes),256,4 discrete hazards -> risk
+E2 SurvPath + modality dropout,5547076,1024,N tiles x 1024; 50 pathways (4241 genes),256,4 discrete hazards -> risk
