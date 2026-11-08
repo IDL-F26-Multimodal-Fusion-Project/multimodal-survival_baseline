@@ -37,6 +37,8 @@ DEFAULTS = {
     "alpha_surv": 0.5,
     "num_workers": 4,
     "save_checkpoint": False,
+    "inner_val_frac": 0.0,        # > 0: hold whole hospitals out of the training fold as an inner validation set
+    "early_stopping": False,      # True: test with the epoch that scored best on the inner validation set
 }
 
 
