@@ -1,0 +1,7 @@
+# Fc: F (R0 + clinical late fusion) on CTransPath tile features instead of UNI.
+config_id: Fc
+description: F on CTransPath features
+model: survpath_ext
+clin_mode: late
+encoder: ctranspath
+wsi_dim: 768
