@@ -1,0 +1,6 @@
+# D3a: SurvPath's RNA branch alone (pathway tokens; the slide is always removed). Compare with
+# B3 (SNN on the same genes): is SurvPath's pathway-token encoding weaker than the SNN?
+config_id: D3a
+description: SurvPath RNA branch only
+model: survpath_ext
+single_branch: rna

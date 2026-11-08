@@ -1,0 +1,5 @@
+# D5a: R0 with loss alpha 0 (R0 uses 0.5: weight on the uncensored-only term).
+config_id: D5a
+description: SurvPath, NLL alpha 0
+model: survpath
+alpha_surv: 0.0
