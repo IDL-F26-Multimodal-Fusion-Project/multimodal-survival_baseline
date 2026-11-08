@@ -41,3 +41,8 @@ C-index per fold, mean of 3 seeds:
   Each UCEC test fold has only 16 or 17 deaths.
 - Open question: mean final training loss is 0.055 on UCEC against 0.483 on LUAD and 0.630 on
   KIRC, with the same recipe. The cause has not been looked into.
+
+## Final numbers (added 2026-11-08)
+`results.md` (generated from `../final/`) now holds this baseline's final CV results, its random-fold
+version (S1), the paired-bootstrap comparisons and the CPTAC external test. The diagnosis of why
+SurvPath does not beat the SNN is in `../../docs/findings.md` (section 3).

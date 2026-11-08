@@ -1,0 +1,3 @@
+encoder,n_tcga_luad,n_cptac_luad,same_tiles_uni_vs_resnet,median_abs_shift_tcga_sd,perdim_mean_corr
+uni,40,40,40/40,0.6832820177078247,0.3937217198120245
+resnet50,40,40,40/40,0.6206101179122925,0.9567665115376511

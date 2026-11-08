@@ -42,3 +42,8 @@ C-index per fold, mean of 3 seeds:
 - KIRC fold 2 has the same c-index for seeds 2 and 3 (0.53153). This is a coincidence, not a
   duplicated run: the checkpoints differ and the risk scores correlate at 0.80. With 69 patients
   the score is a fraction over few comparable pairs (295/555).
+
+## Final numbers (added 2026-11-08)
+`results.md` (generated from `../final/`) now holds this baseline's final CV results, its random-fold
+version (S1), the paired-bootstrap comparisons and the CPTAC external test. The diagnosis of why
+SurvPath does not beat the SNN is in `../../docs/findings.md` (section 3).
