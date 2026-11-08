@@ -339,6 +339,38 @@ def test_mixup_keeps_label_class_and_test_untouched(synth):
     assert te_ds.aug == {} and torch.equal(te_ds[0]["rna"], te_ds.rna[0])  # test patients never augmented
 
 
+def test_train_frac_same_subset_for_every_run(synth):
+    from survext.train.train_survival import subsample_train
+    pts = _cohort(synth).patients
+    tr, _ = load_split(synth["paths"]["split_dir"], 0, "/")
+    a = subsample_train(pts, tr, 0.5, fold=0)
+    assert a == subsample_train(pts, tr, 0.5, fold=0)            # deterministic per fold
+    assert a != subsample_train(pts, tr, 0.5, fold=1)
+    for e in (0.0, 1.0):                                         # stratified by death
+        n_all = int((pts.loc[tr, "event"] == e).sum())
+        assert abs(int((pts.loc[a, "event"] == e).sum()) - round(0.5 * n_all)) <= 1
+
+
+def test_infonce_pretraining_end_to_end(synth, tmp_path, monkeypatch):
+    import survext.train.train_survival as T
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    os.makedirs(tmp_path / "pooled")
+    pooled = pd.DataFrame([[c] + synth["cache"][c].mean(0).tolist() for c in synth["cids"]],
+                          columns=["case_id"] + [f"f{i}" for i in range(16)])
+    pooled.to_csv(tmp_path / "pooled" / "uni_luad.csv.gz", index=False)
+    monkeypatch.setenv("POOLED_ROOT", str(tmp_path))
+    cfg = load_config(None, ["model=survpath", "pretrain=infonce", "pretrain_pool=cohort", "pretrain_epochs=30",
+                             "pretrain_batch=16", "train_frac=0.5", "epochs=1", "n_patches=32", "wsi_dim=16",
+                             "config_id=T_e3"])
+    rec = run(cfg, "luad", 0, 1, None, str(tmp_path / "res"), root="/", feature_cache=synth["cache"],
+              device=torch.device("cpu"))
+    assert rec["pretrain_n"] == 40 and rec["n_train"] == 20       # pretraining sees every training patient
+    assert rec["pretrain_loss_last"] < rec["pretrain_loss_first"] and rec["pretrain_top1"] > rec["pretrain_chance"]
+    with pytest.raises(ValueError):
+        run(load_config(None, ["model=snn", "pretrain=simclr", "epochs=1"]), "luad", 0, 1, None,
+            str(tmp_path / "bad"), root="/", device=torch.device("cpu"))
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])

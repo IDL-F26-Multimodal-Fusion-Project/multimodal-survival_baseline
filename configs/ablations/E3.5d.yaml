@@ -1,0 +1,6 @@
+# E3.5d: E3.5b + pretraining.
+config_id: E3.5d
+description: SurvPath + pretraining, 50% of training labels
+model: survpath
+train_frac: 0.5
+pretrain: infonce

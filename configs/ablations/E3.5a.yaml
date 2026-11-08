@@ -1,0 +1,5 @@
+# E3.5a: R0 trained on 25% of each training fold (stratified by death; same patients for every model).
+config_id: E3.5a
+description: SurvPath, 25% of training labels
+model: survpath
+train_frac: 0.25

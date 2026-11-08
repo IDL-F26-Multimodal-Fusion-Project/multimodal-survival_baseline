@@ -1,0 +1,6 @@
+# E3.5c: E3.5a + pretraining (pretraining still sees every training patient: it needs no labels).
+config_id: E3.5c
+description: SurvPath + pretraining, 25% of training labels
+model: survpath
+train_frac: 0.25
+pretrain: infonce
