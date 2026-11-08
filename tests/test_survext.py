@@ -185,6 +185,23 @@ def test_same_seed_same_result(synth, tmp_path, monkeypatch):
     assert r1["cindex"] == r2["cindex"]
 
 
+def test_batch_skips_finished_and_survives_failures(synth, tmp_path, monkeypatch):
+    import survext.train.run_batch as B
+    import survext.train.train_survival as T
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    cfg = tmp_path / "snn.yaml"
+    cfg.write_text("config_id: T_snn\nmodel: snn\n")
+    res = tmp_path / "res"
+    kw = dict(root="/", device=torch.device("cpu"))
+    assert len(B.run_all([str(cfg)], "luad", [1], [0, 1], ["epochs=1"], None, str(res), **kw)["done"]) == 2
+    # finished runs are skipped; fold 7 has no split file, fails, and does not stop fold 2
+    out = B.run_all([str(cfg)], "luad", [1], [0, 7, 2], ["epochs=1"], None, str(res), **kw)
+    assert len(out["skipped"]) == 1 and len(out["failed"]) == 1 and len(out["done"]) == 1
+    # a different config never reuses an old result
+    out = B.run_all([str(cfg)], "luad", [1], [0], ["epochs=2"], None, str(res), **kw)
+    assert len(out["failed"]) == 1 and not out["skipped"]
+
+
 def test_paired_compare():
     rows = []
     for f in range(5):

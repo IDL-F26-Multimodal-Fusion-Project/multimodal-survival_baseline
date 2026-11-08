@@ -38,8 +38,11 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="default <results_root>/survext/all_runs.csv")
     ap.add_argument("--compare", nargs=2, metavar=("REF", "OTHER"))
     ap.add_argument("--cohort", default="luad")
+    ap.add_argument("--configs", nargs="*", default=None, help="keep only these config_ids")
     a = ap.parse_args(argv)
     df = collect(a.results_root)
+    if a.configs:
+        df = df[df["config_id"].isin(a.configs)]
     out = a.out or os.path.join(a.results_root, "survext", "all_runs.csv")
     df.to_csv(out, index=False)
     s = summarise(df)

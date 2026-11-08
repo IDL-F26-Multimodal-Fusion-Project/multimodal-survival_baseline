@@ -22,6 +22,9 @@ pipeline, training loop and evaluation.
 | `survext/augment/` | Empty for now; augmentations A1–A3 and modality dropout go here (week 1) |
 | `configs/ablations/*.yaml` | One file per board ID. Only keys that differ from `R0` |
 | `jobs/survext/submit.sh` | One GPU job per (fold, seed) |
+| `survext/train/run_batch.py` | Many trainings in one GPU job; skips finished runs, keeps going past a failure |
+| `jobs/survext/submit_baselines.sh` | B3, B4, B6 on all cohorts: 135 trainings in 6 GPU jobs |
+| `baseline_results/<B3,B4,B6>/` | Committed metrics CSVs and notes for each baseline. Weights stay in `$RESULTS_ROOT` |
 | `tests/test_survext.py` | CPU checks on synthetic data + the real LUAD files |
 
 ## What differs from main.py, on purpose
