@@ -1,0 +1,6 @@
+# E3.1: R0 initialised by InfoNCE pretraining of its slide and RNA encoders on this fold's
+# training patients plus all patients of the other two cohorts.
+config_id: E3.1
+description: SurvPath + contrastive pretraining (pool = fold + other cohorts)
+model: survpath
+pretrain: infonce
