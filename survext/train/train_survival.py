@@ -83,7 +83,11 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
         paths["split_dir"] = cfg["split_dir"].format(cohort=cohort)
 
     coh = load_cohort(cohort, root, cfg["label_col"], cfg["censor_col"], cfg["pathway_set"], paths)
-    tr_ids, te_ids = load_split(paths["split_dir"], fold, root)
+    if fold < 0:  # external test: train on every patient, no test fold here (survext.eval.external)
+        tr_ids, te_ids = list(coh.patients.index), []
+        results_root = os.path.join(results_root, "external")
+    else:
+        tr_ids, te_ids = load_split(paths["split_dir"], fold, root)
     val_ids = []
     if cfg["early_stopping"] and not cfg["inner_val_frac"] > 0:
         raise ValueError("early_stopping needs inner_val_frac > 0")
@@ -167,6 +171,19 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
         log.append(entry)
         print(f"[{cfg['config_id']} {cohort} f{fold} s{seed}] epoch {ep} loss {tot / len(dl_tr):.4f}", flush=True)
 
+    if fold < 0:
+        if cfg["early_stopping"]:
+            raise ValueError("early_stopping is not used for the external (all-patients) fit")
+        torch.save(model.state_dict(), os.path.join(out_dir, "model.pt"))
+        torch.save({"scaler": fd.scaler, "bin_edges": fd.bin_edges, "train_ids": fd.train_ids,
+                    "pathway_genes": coh.pathway_genes, "genes": list(coh.rna.columns), "config": cfg},
+                   os.path.join(out_dir, "fold_state.pt"))
+        pd.DataFrame(log).to_csv(os.path.join(out_dir, "train_log.csv"), index=False)
+        record = {"config_id": cfg["config_id"], "model": name, "cohort": cohort, "fold": "all", "seed": seed,
+                  "n_train": len(fd.train_ids), "minutes": round((time.time() - t0) / 60, 2), **pre,
+                  **git_info(root), "config": cfg}
+        write_record(out_dir, record)
+        return record
     if cfg["early_stopping"]:
         if best["state"] is None:
             raise RuntimeError("early_stopping: no epoch had a valid inner-validation c-index")

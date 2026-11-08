@@ -105,7 +105,8 @@ def git_info(root: str = ".") -> dict:
 
 
 def run_dir(results_root: str, cfg: dict, cohort: str, seed: int, fold: int) -> str:
-    d = os.path.join(results_root, "survext", cfg["config_id"], cohort, f"seed{seed}", f"fold{fold}")
+    d = os.path.join(results_root, "survext", cfg["config_id"], cohort, f"seed{seed}",
+                     "foldall" if fold < 0 else f"fold{fold}")
     os.makedirs(d, exist_ok=True)
     return d
 
