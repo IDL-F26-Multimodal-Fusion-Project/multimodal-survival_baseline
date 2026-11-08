@@ -423,6 +423,21 @@ def test_attention_heads_and_blocks():
         build_model("survpath_ext", sizes, 15, 4, 16, attn_heads=3)
 
 
+def test_weighted_cindex_matches_sksurv_on_resamples():
+    from survext.analysis.paired_bootstrap import pair_matrices, weighted_cindex
+    rng = np.random.default_rng(0)
+    n = 60
+    t = rng.integers(1, 20, n).astype(float)            # many tied times
+    e = (rng.random(n) < 0.6).astype(float)
+    r = np.round(rng.normal(size=n), 1)                  # some tied risks
+    P, C = pair_matrices(t, e, r)
+    assert np.isclose(weighted_cindex(P, C, np.ones((1, n)))[0], harrell_cindex(t, e, r))
+    for _ in range(5):                                   # an explicit resample = the weighted formula
+        idx = rng.integers(0, n, n)
+        w = np.bincount(idx, minlength=n)[None, :].astype(float)
+        assert np.isclose(weighted_cindex(P, C, w)[0], harrell_cindex(t[idx], e[idx], r[idx]))
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])
