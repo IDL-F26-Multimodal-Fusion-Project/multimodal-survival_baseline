@@ -1,0 +1,6 @@
+# A4.2: F (R0 + clinical late fusion) on Macenko-normalised UNI features.
+config_id: A4.2
+description: F on Macenko-normalised UNI features
+model: survpath_ext
+clin_mode: late
+encoder: uni_macenko
