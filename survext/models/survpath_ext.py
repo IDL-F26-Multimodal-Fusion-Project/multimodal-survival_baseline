@@ -68,7 +68,8 @@ class ClinicalEncoder(nn.Module):
 class SurvPathExt(SurvPath):
     def __init__(self, omic_sizes, wsi_embedding_dim=1024, num_classes=4, dropout=0.1,
                  wsi_projection_dim=256, clin_mode: str = "none", clin_vars=CLIN_VARS,
-                 clin_mask_p: float = 0.0, mod_drop_p: float = 0.0, mod_drop_fill: str = "token"):
+                 clin_mask_p: float = 0.0, mod_drop_p: float = 0.0, mod_drop_fill: str = "token",
+                 single_branch: str | None = None):
         super().__init__(omic_sizes=omic_sizes, wsi_embedding_dim=wsi_embedding_dim, dropout=dropout,
                          num_classes=num_classes, wsi_projection_dim=wsi_projection_dim)
         if clin_mode not in ("none", "tokens", "late"):
@@ -87,6 +88,10 @@ class SurvPathExt(SurvPath):
             else:
                 self.clin_proj = nn.Sequential(nn.Linear(d, half), nn.ReLU())
             self.to_logits = nn.Sequential(nn.Linear(d + half, d // 4), nn.ReLU(), nn.Linear(d // 4, num_classes))
+        if single_branch not in (None, "rna", "wsi"):
+            raise ValueError(f"single_branch {single_branch}")
+        # D3: train and test on one branch only; the other is always removed (zeros)
+        self.keep_only = single_branch
         self.mod_drop_p = mod_drop_p
         self.learned_missing = mod_drop_p > 0 and mod_drop_fill == "token"
         if self.learned_missing:  # zero init: no random draws, so the other weights match R0's init
@@ -101,7 +106,9 @@ class SurvPathExt(SurvPath):
     def forward(self, x_path, x_omic, clinical=None, drop=None):
         h_path = torch.stack([net(x.float()) for net, x in zip(self.sig_networks, x_omic)]).unsqueeze(0)
         wsi = self.wsi_projection_net(x_path)
-        if drop is None and self.training and self.mod_drop_p > 0:
+        if self.keep_only is not None:
+            drop = "wsi" if self.keep_only == "rna" else "rna"
+        elif drop is None and self.training and self.mod_drop_p > 0:
             u = float(torch.rand(()))
             drop = "wsi" if u < self.mod_drop_p else ("rna" if u < 2 * self.mod_drop_p else None)
         if drop == "wsi":

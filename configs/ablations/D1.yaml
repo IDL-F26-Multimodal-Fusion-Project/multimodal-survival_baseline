@@ -1,0 +1,5 @@
+# D1: R0 on ImageNet ResNet-50 tile features instead of UNI (LUAD only).
+config_id: D1
+description: SurvPath on ResNet-50 features
+model: survpath
+encoder: resnet50

@@ -371,6 +371,20 @@ def test_infonce_pretraining_end_to_end(synth, tmp_path, monkeypatch):
             str(tmp_path / "bad"), root="/", device=torch.device("cpu"))
 
 
+def test_single_branch():
+    from survext.models.factory import build_model, forward
+    sizes = [5, 7, 3]
+    rna_only = build_model("survpath_ext", sizes, 15, 4, 16, single_branch="rna").eval()
+    wsi_only = build_model("survpath_ext", sizes, 15, 4, 16, single_branch="wsi").eval()
+    batch = _ext_batch(sizes)
+    other_wsi = dict(batch, wsi=torch.randn(1, 9, 16))
+    other_rna = dict(batch, pathways=[torch.rand(g) for g in sizes])
+    assert torch.allclose(forward(rna_only, "survpath_ext", batch, "cpu"), forward(rna_only, "survpath_ext", other_wsi, "cpu"))
+    assert torch.allclose(forward(wsi_only, "survpath_ext", batch, "cpu"), forward(wsi_only, "survpath_ext", other_rna, "cpu"))
+    with pytest.raises(ValueError):
+        build_model("survpath_ext", sizes, 15, 4, 16, single_branch="clinical")
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])
