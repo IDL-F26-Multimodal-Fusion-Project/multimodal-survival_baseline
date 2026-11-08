@@ -105,7 +105,7 @@ def embed(model, tiles, device):
     return model((x - mean) / std).float().cpu()                   # normalise, embed, return on CPU
 
 
-def process(path, model, device, out_dir, batch, max_tiles, threads):
+def process(path, model, device, out_dir, batch, max_tiles, threads, name=None):
     """Handle one slide. Returns a short status string."""
     slide = openslide.OpenSlide(str(path))                         # open the slide
     mpp = get_mpp(slide)                                           # pixel size
@@ -124,7 +124,7 @@ def process(path, model, device, out_dir, batch, max_tiles, threads):
     for x, y in coords[:: max(1, len(coords) // 2000)]:            # blue box for (up to ~2000) kept tiles
         cv2.rectangle(qc, (int(x / sx), int(y / sy)), (int((x + step) / sx), int((y + step) / sy)), (0, 0, 255), 1)
     (out_dir / "qc").mkdir(parents=True, exist_ok=True)            # folder for the pictures
-    Image.fromarray(qc).save(out_dir / "qc" / f"{path.stem}.jpg")  # save the picture
+    Image.fromarray(qc).save(out_dir / "qc" / f"{name or path.stem}.jpg")  # save the picture
     feats = []                                                     # embeddings collected here
     with ThreadPoolExecutor(threads) as pool:                      # several reader threads
         for i in range(0, len(coords), batch):                     # go through tiles in batches
@@ -132,15 +132,16 @@ def process(path, model, device, out_dir, batch, max_tiles, threads):
             tiles = np.stack(list(pool.map(lambda c: read_tile(slide, c[0], c[1], step, mpp), chunk)))  # read tiles
             feats.append(embed(model, tiles, device))              # embed the batch
     feats = torch.cat(feats)                                       # [N, dim] for the whole slide
-    tmp = out_dir / f".{path.stem}.tmp"                            # write to a temp name first
+    tmp = out_dir / f".{name or path.stem}.tmp"                            # write to a temp name first
     torch.save(feats, tmp)  # plain [N, dim] tensor, the format the team's pt_files folders use
-    os.replace(tmp, out_dir / f"{path.stem}.pt")                   # rename: a half-written file is never mistaken for done
+    os.replace(tmp, out_dir / f"{name or path.stem}.pt")                   # rename: a half-written file is never mistaken for done
     return f"ok: {len(coords)} tiles"                              # report success
 
 
 def main():
     ap = argparse.ArgumentParser()                                 # command-line options
-    ap.add_argument("--slides-dir", required=True)                 # folder with .svs files
+    ap.add_argument("--slides-dir", default=None)                  # folder with .svs files
+    ap.add_argument("--slide-list", default=None)                  # or a CSV with columns path, slide_id (e.g. CPTAC DICOM entry files)
     ap.add_argument("--out-dir", required=True)                    # where to save features
     ap.add_argument("--encoder", default="resnet50")               # resnet50, uni or ctranspath
     ap.add_argument("--weights", default=None)                     # ResNet-50 weights file (optional)
@@ -156,22 +157,27 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"        # GPU if available
     out_dir = Path(a.out_dir)                                      # output folder as a path
     out_dir.mkdir(parents=True, exist_ok=True)                     # create it
-    exts = {".svs", ".tif", ".tiff", ".ndpi"}                      # slide file types
-    slides = sorted(p for p in Path(a.slides_dir).rglob("*") if p.suffix.lower() in exts)  # find all slides
+    if a.slide_list:                                               # explicit list: (path, output name)
+        import csv
+        with open(a.slide_list, newline="") as fh:
+            slides = [(Path(r["path"]), r["slide_id"]) for r in csv.DictReader(fh)]
+    else:
+        exts = {".svs", ".tif", ".tiff", ".ndpi"}                  # slide file types
+        slides = [(p, p.stem) for p in sorted(Path(a.slides_dir).rglob("*")) if p.suffix.lower() in exts]
     slides = slides[a.shard::a.num_shards]                         # this job's share
     if a.limit:                                                    # quick-test cap
         slides = slides[:a.limit]
     model, dim = load_encoder(a.encoder, a.weights, device)        # load the encoder once
     print(f"{len(slides)} slides, encoder={a.encoder}, dim={dim}, device={device}", flush=True)
-    for n, path in enumerate(slides, 1):                           # one slide at a time
-        if (out_dir / f"{path.stem}.pt").exists():                 # already done in an earlier run
-            print(f"[{n}/{len(slides)}] skip (done) {path.name}", flush=True)
+    for n, (path, name) in enumerate(slides, 1):                   # one slide at a time
+        if (out_dir / f"{name}.pt").exists():                      # already done in an earlier run
+            print(f"[{n}/{len(slides)}] skip (done) {name}", flush=True)
             continue
         try:
-            status = process(path, model, device, out_dir, a.batch, a.max_tiles, a.threads)  # do the work
+            status = process(path, model, device, out_dir, a.batch, a.max_tiles, a.threads, name)  # do the work
         except Exception as e:                                     # one bad slide must not stop the job
             status = f"ERROR {type(e).__name__}: {e}"
-        print(f"[{n}/{len(slides)}] {path.name} {status}", flush=True)  # progress line
+        print(f"[{n}/{len(slides)}] {name} {status}", flush=True)  # progress line
 
 
 if __name__ == "__main__":

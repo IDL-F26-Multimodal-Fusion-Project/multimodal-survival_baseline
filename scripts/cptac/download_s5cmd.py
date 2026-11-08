@@ -29,13 +29,14 @@ import pandas as pd
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def select_series(cohort):
-    """One series per patient: the largest tumour slide in the download manifest."""
+def select_series(cohort, all_slides=False):
+    """One series per patient (the largest tumour slide), or every tumour slide."""
     m = pd.read_csv(os.path.join(REPO_ROOT, "manifests", "cptac",
                                  f"cptac_slides_download_{cohort}.csv"))
-    pick = (m.sort_values(["PatientID", "series_size_MB", "SeriesInstanceUID"],
-                          ascending=[True, False, True])
-             .groupby("PatientID", as_index=False).head(1))
+    pick = m.sort_values(["PatientID", "series_size_MB", "SeriesInstanceUID"],
+                         ascending=[True, False, True])
+    if not all_slides:
+        pick = pick.groupby("PatientID", as_index=False).head(1)
     from idc_index import IDCClient
     urls = IDCClient().index[["SeriesInstanceUID", "series_aws_url"]]
     pick = pick.merge(urls, on="SeriesInstanceUID", how="left")
@@ -50,6 +51,8 @@ def main():
     p.add_argument("--cohort", required=True, choices=["luad", "ccrcc", "ucec"])
     p.add_argument("--out", default=None, help="default: $SCRATCH/cptac/<cohort>")
     p.add_argument("--numworkers", type=int, default=32)
+    p.add_argument("--all_slides", action="store_true",
+                   help="every tumour slide per patient (as TCGA), not just the largest")
     p.add_argument("--dry_run", action="store_true")
     args = p.parse_args()
 
@@ -57,14 +60,14 @@ def main():
     slides = os.path.join(out, "slides")
     os.makedirs(slides, exist_ok=True)
 
-    pick = select_series(args.cohort)
-    pick.to_csv(os.path.join(out, "selected_series.csv"), index=False)
+    pick = select_series(args.cohort, args.all_slides)
+    pick.to_csv(os.path.join(out, "all_series.csv" if args.all_slides else "selected_series.csv"), index=False)
     gb = pick.series_size_MB.sum() / 1e3
-    print(f"{args.cohort}: {len(pick)} patients, {len(pick)} series, {gb:.1f} GB -> {slides}")
+    print(f"{args.cohort}: {pick.PatientID.nunique()} patients, {len(pick)} series, {gb:.1f} GB -> {slides}")
     if args.dry_run:
         return
 
-    cmd_file = os.path.join(out, "s5cmd_commands.txt")
+    cmd_file = os.path.join(out, "s5cmd_commands_all.txt" if args.all_slides else "s5cmd_commands.txt")
     with open(cmd_file, "w") as f:
         for r in pick.itertuples():
             f.write(f"cp -n -s --concurrency 8 {r.series_aws_url} "
