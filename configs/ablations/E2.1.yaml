@@ -1,0 +1,5 @@
+# E2.1: R0 + modality dropout p = 0.1 per modality (learned missing tokens).
+config_id: E2.1
+description: SurvPath + modality dropout p=0.1 (learned missing tokens)
+model: survpath_ext
+mod_drop_p: 0.1

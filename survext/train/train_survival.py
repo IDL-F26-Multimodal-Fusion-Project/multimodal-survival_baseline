@@ -44,12 +44,12 @@ def cosine_with_warmup(optimizer, warmup_steps: int, total_steps: int):
     return torch.optim.lr_scheduler.LambdaLR(optimizer, f)
 
 
-def predict(model, name, loader, device):
+def predict(model, name, loader, device, drop=None):
     model.eval()
     logits, ids = [], []
     with torch.no_grad():
         for b in loader:
-            logits.append(forward(model, name, b, device).cpu())
+            logits.append(forward(model, name, b, device, drop=drop).cpu())
             ids += b["case_id"]
     return ids, torch.cat(logits)
 
@@ -151,6 +151,16 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
 
     pred = pd.DataFrame({"case_id": ids, "time": te["time"].values, "event": te["event"].values,
                          "bin": fd.bins.loc[ids].values, "risk": risk})
+    drop_metrics = {}
+    if name == "survpath_ext":  # S4 missing-modality test on the same trained model
+        for which in ("wsi", "rna"):
+            d_ids, d_logits = predict(model, name, dl_te, device, drop=which)
+            assert d_ids == ids
+            d_risk, d_S = hazards_to_survival(d_logits)
+            m = evaluate(tr["time"].values, tr["event"].values, te["time"].values, te["event"].values,
+                         d_risk, d_S, fd.bin_edges)
+            drop_metrics.update({f"{k}_no_{which}": v for k, v in m.items()})
+            pred[f"risk_no_{which}"] = d_risk
     for k in range(S.shape[1]):
         pred[f"S{k}"] = S[:, k]
     pred.to_csv(os.path.join(out_dir, "predictions.csv"), index=False)
@@ -159,7 +169,7 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
         torch.save(model.state_dict(), os.path.join(out_dir, "model.pt"))
 
     record = {"config_id": cfg["config_id"], "model": name, "cohort": cohort, "fold": fold, "seed": seed,
-              **metrics, "bin_edges": [float(x) for x in fd.bin_edges],
+              **metrics, **drop_metrics, "bin_edges": [float(x) for x in fd.bin_edges],
               "n_train": len(fd.train_ids), "n_test": len(fd.test_ids), "n_val": len(val_ids),
               "val_cindex_last": log[-1].get("val_cindex"), "val_cindex_best": best["cindex"] if val_ids else None,
               "best_epoch": best["epoch"], "tested_epoch": best["epoch"] if cfg["early_stopping"] else cfg["epochs"] - 1,
