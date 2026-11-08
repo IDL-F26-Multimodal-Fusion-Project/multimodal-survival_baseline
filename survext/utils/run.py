@@ -39,6 +39,11 @@ DEFAULTS = {
     "save_checkpoint": False,
     "inner_val_frac": 0.0,        # > 0: hold whole hospitals out of the training fold as an inner validation set
     "early_stopping": False,      # True: test with the epoch that scored best on the inner validation set
+    # E1 clinical data (model: survpath_ext)
+    "clin_mode": "none",          # none | tokens (join the pathway group in attention) | late (concat at the head)
+    "clin_vars": ["age", "stage", "grade"],
+    "clin_mask_p": 0.0,           # training: replace each variable by "unknown" with this probability
+    "clin_shuffle": False,        # E1.5 control: permute clinical rows across patients (train and test separately)
 }
 
 

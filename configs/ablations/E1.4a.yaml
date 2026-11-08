@@ -1,0 +1,6 @@
+# E1.4a: E1.1 without age (leave one variable out).
+config_id: E1.4a
+description: SurvPath + clinical tokens without age
+model: survpath_ext
+clin_mode: tokens
+clin_vars: [stage, grade]

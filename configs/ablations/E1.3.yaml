@@ -1,0 +1,6 @@
+# E1.3: E1.1 + clinical masking (each variable set to unknown with p = 0.3 in training).
+config_id: E1.3
+description: SurvPath + clinical tokens with training-time masking p=0.3
+model: survpath_ext
+clin_mode: tokens
+clin_mask_p: 0.3

@@ -1,0 +1,5 @@
+# E1.0 check: survpath_ext with every extension off is R0's network (same init order),
+# so it must reproduce R0 (smoke: LUAD fold 0 seed 1 = 0.5928). Not a result row.
+config_id: E1.0
+description: survpath_ext with no extensions (equivalence check against R0)
+model: survpath_ext

@@ -52,7 +52,7 @@ class SurvDataset(Dataset):
 
     def __init__(self, fold: FoldData, ids: list, features_dir: str | None, train: bool,
                  n_patches: int = 4096, need_wsi: bool = True, pad_to_n_patches: bool = True,
-                 feature_cache: dict | None = None):
+                 feature_cache: dict | None = None, clin_shuffle_seed: int | None = None):
         self.fold, self.ids, self.features_dir = fold, list(ids), features_dir
         self.train, self.n_patches, self.need_wsi = train, n_patches, need_wsi
         self.pad = pad_to_n_patches
@@ -63,6 +63,10 @@ class SurvDataset(Dataset):
         self.bin = fold.bins.loc[self.ids].values.astype(np.int64)
         self.rna = torch.from_numpy(fold.rna_scaled.loc[self.ids].values.astype(np.float32))
         self.clin = pts[["age", "is_female", "stage", "grade"]].copy()
+        if clin_shuffle_seed is not None:
+            # E1.5 control: each patient gets another patient's clinical values (same split)
+            perm = np.random.default_rng(clin_shuffle_seed).permutation(len(self.clin))
+            self.clin = pd.DataFrame(self.clin.values[perm], index=self.clin.index, columns=self.clin.columns)
 
     def __len__(self):
         return len(self.ids)
