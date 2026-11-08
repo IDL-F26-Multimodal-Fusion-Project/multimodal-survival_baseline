@@ -227,9 +227,10 @@ Result:
 | D_IV | R0 trained without about 20% of its hospitals (held out as inner validation) | 0.550 | -0.024 vs R0 | 1/5 |
 | D_ES | D_IV + early stopping on that inner validation set | 0.554 | +0.005 vs D_IV | 2/5 |
 
-D_ES detail: epochs chosen 0-12 (median 4) over the 15 runs. D_IV mean inner-validation
-c-index by epoch: 0.519 (epoch 0), 0.523 (1), 0.552 (2), 0.536 (5), 0.530 (10), 0.528 (19).
-Interpretation: the inner-validation c-index peaks early (epoch 2) and never exceeds 0.56 on
+D_ES detail: epochs chosen 0-12 (median 4) over the 15 runs. D_IV mean inner-validation c-index by epoch (all 20 epochs in
+`baseline_results/final/training_curves.csv`): 0.519 at epoch 0, 0.552 at epoch 2, a peak of 0.558 at
+epoch 7, then 0.528 at epoch 19.
+Interpretation: the inner-validation c-index peaks around epochs 2-7 and never exceeds 0.56 on
 average; stopping there does not give a better model on the test hospitals.
 | D4a | 2 attention heads (same total width) | 0.569 [0.55-0.59] | -0.005 vs R0 | 4/5 |
 | D4b | 2 attention blocks | 0.588 [0.56-0.61] | +0.014 vs R0 | 3/5 |
