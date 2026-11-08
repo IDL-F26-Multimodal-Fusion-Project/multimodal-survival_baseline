@@ -26,7 +26,7 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from models.layers.cross_attention import MMAttentionLayer
+from models.layers.cross_attention import FeedForward, MMAttentionLayer
 from models.model_SurvPath import SurvPath
 
 CLIN_VARS = ("age", "stage", "grade")
@@ -69,7 +69,7 @@ class SurvPathExt(SurvPath):
     def __init__(self, omic_sizes, wsi_embedding_dim=1024, num_classes=4, dropout=0.1,
                  wsi_projection_dim=256, clin_mode: str = "none", clin_vars=CLIN_VARS,
                  clin_mask_p: float = 0.0, mod_drop_p: float = 0.0, mod_drop_fill: str = "token",
-                 single_branch: str | None = None):
+                 single_branch: str | None = None, attn_heads: int = 1, attn_blocks: int = 1):
         super().__init__(omic_sizes=omic_sizes, wsi_embedding_dim=wsi_embedding_dim, dropout=dropout,
                          num_classes=num_classes, wsi_projection_dim=wsi_projection_dim)
         if clin_mode not in ("none", "tokens", "late"):
@@ -88,6 +88,19 @@ class SurvPathExt(SurvPath):
             else:
                 self.clin_proj = nn.Sequential(nn.Linear(d, half), nn.ReLU())
             self.to_logits = nn.Sequential(nn.Linear(d + half, d // 4), nn.ReLU(), nn.Linear(d // 4, num_classes))
+        if attn_heads not in (1, 2, 4) or attn_blocks not in (1, 2, 3):
+            raise ValueError(f"attn_heads {attn_heads} / attn_blocks {attn_blocks}")
+        n_group = self.n_path + self.n_clin_tok
+        if attn_heads != 1:
+            # D4a: same total width (heads x dim_head = 128) split over several heads
+            self.cross_attender = MMAttentionLayer(dim=d, dim_head=half // attn_heads, heads=attn_heads,
+                                                   residual=False, dropout=0.1, num_pathways=n_group)
+        # D4b: extra attention + feed-forward blocks on the 128-wide tokens, with a residual
+        self.extra_blocks = nn.ModuleList([
+            nn.ModuleList([MMAttentionLayer(dim=half, dim_head=half // attn_heads, heads=attn_heads, residual=False,
+                                            dropout=0.1, num_pathways=n_group),
+                           FeedForward(half, dropout=dropout), nn.LayerNorm(half)])
+            for _ in range(attn_blocks - 1)])
         if single_branch not in (None, "rna", "wsi"):
             raise ValueError(f"single_branch {single_branch}")
         # D3: train and test on one branch only; the other is always removed (zeros)
@@ -123,6 +136,8 @@ class SurvPathExt(SurvPath):
         tokens = self.identity(torch.cat(group + [wsi], dim=1))
         mm = self.cross_attender(x=tokens, mask=None, return_attention=False)
         mm = self.layer_norm(self.feed_forward(mm))
+        for attn, ff, ln in self.extra_blocks:
+            mm = mm + ln(ff(attn(x=mm, mask=None, return_attention=False)))
 
         P, G = self.n_path, self.n_path + self.n_clin_tok
         parts = [mm[:, :P].mean(dim=1)]

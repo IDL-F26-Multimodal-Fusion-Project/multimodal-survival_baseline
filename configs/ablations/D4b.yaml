@@ -1,0 +1,5 @@
+# D4b: SurvPath with 2 attention blocks (second block on the 128-wide tokens, residual).
+config_id: D4b
+description: SurvPath, 2 attention blocks
+model: survpath_ext
+attn_blocks: 2

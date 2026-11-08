@@ -48,6 +48,8 @@ DEFAULTS = {
     "mod_drop_p": 0.0,            # training: drop the slide with p, the RNA with another p (never both)
     "mod_drop_fill": "token",     # token (learned missing tokens) | zero
     "single_branch": None,        # D3: rna | wsi = train and test on that branch only
+    "attn_heads": 1,              # D4a: attention heads (total width unchanged)
+    "attn_blocks": 1,             # D4b: attention + feed-forward blocks
     # A1 slide augmentations, training only (survext/augment/wsi.py)
     "patch_mask_p": 0.0,
     "feat_noise_std": 0.0,

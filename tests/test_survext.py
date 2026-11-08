@@ -409,6 +409,20 @@ def test_external_all_patients_fit_and_scoring(synth, tmp_path, monkeypatch):
     assert ids == list(ext.patients.index) and logits.shape == (60, 4)
 
 
+def test_attention_heads_and_blocks():
+    from survext.models.factory import build_model, forward
+    sizes = [5, 7, 3]
+    torch.manual_seed(3); r0 = build_model("survpath_ext", sizes, 15, 4, 16)
+    assert len(r0.extra_blocks) == 0 and r0.cross_attender.attn.heads == 1   # defaults = R0
+    for kw in ({"attn_heads": 2}, {"attn_blocks": 2}, {"attn_heads": 2, "attn_blocks": 2}, {"clin_mode": "tokens", "attn_blocks": 2}):
+        m = build_model("survpath_ext", sizes, 15, 4, 16, **kw).eval()
+        out = forward(m, "survpath_ext", _ext_batch(sizes), "cpu")
+        assert out.shape == (1, 4) and torch.isfinite(out).all()
+    assert build_model("survpath_ext", sizes, 15, 4, 16, attn_heads=2).cross_attender.attn.heads == 2
+    with pytest.raises(ValueError):
+        build_model("survpath_ext", sizes, 15, 4, 16, attn_heads=3)
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])
