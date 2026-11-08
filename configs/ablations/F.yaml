@@ -1,0 +1,32 @@
+# F: chosen by survext/analysis/select_f.py (rule fixed before the LUAD ablations finished).
+#   E1: E1.2 delta +0.0218, folds won 4/5, runs 15, keys 2 -> eligible
+#   E1: E1.4a delta +0.0042, folds won 4/5, runs 15, keys 3 -> eligible
+#   E1: E1.3 delta -0.0104, folds won 2/5, runs 15, keys 3 -> no
+#   E1: E1.1 delta -0.0206, folds won 2/5, runs 15, keys 2 -> no
+#   E1: E1.4b delta -0.0269, folds won 1/5, runs 15, keys 3 -> no
+#   E2: E2.4 delta -0.0078, folds won 2/5, runs 15, keys 3 -> no
+#   E2: E2.1 delta -0.0081, folds won 3/5, runs 15, keys 2 -> no
+#   E2: E2.2 delta -0.0222, folds won 1/5, runs 15, keys 2 -> no
+#   E2: E2.3 delta -0.0233, folds won 1/5, runs 15, keys 2 -> no
+#   E2: top config E2.4 not eligible -> block not used
+#   E3: E3.1 delta -0.0014, folds won 3/5, runs 15, keys 1 -> no
+#   E3: E3.2 delta -0.0063, folds won 4/5, runs 15, keys 2 -> no
+#   E3: top config E3.1 not eligible -> block not used
+#   augmentation: A2.5 delta +0.0109, folds won 2/5, runs 15, keys 1 -> no
+#   augmentation: A1.4 delta +0.0020, folds won 3/5, runs 15, keys 1 -> eligible
+#   augmentation: A2.4 delta -0.0026, folds won 3/5, runs 15, keys 1 -> no
+#   augmentation: A1.3 delta -0.0113, folds won 3/5, runs 15, keys 1 -> no
+#   augmentation: A2.2 delta -0.0126, folds won 1/5, runs 15, keys 1 -> no
+#   augmentation: A1.5 delta -0.0130, folds won 2/5, runs 15, keys 1 -> no
+#   augmentation: A3.1 delta -0.0133, folds won 1/5, runs 15, keys 1 -> no
+#   augmentation: A1.2 delta -0.0158, folds won 1/5, runs 15, keys 1 -> no
+#   augmentation: A2.1 delta -0.0173, folds won 3/5, runs 15, keys 1 -> no
+#   augmentation: A2.3 delta -0.0253, folds won 1/5, runs 15, keys 1 -> no
+#   augmentation: A1.1 delta -0.0262, folds won 1/5, runs 15, keys 1 -> no
+#   augmentation: top config A2.5 not eligible -> block not used
+#   training: D_ES delta +0.0047, folds won 2/5, runs 15, keys 2 -> no
+#   training: top config D_ES not eligible -> block not used
+config_id: F
+description: 'Final model: R0 + E1.2'
+clin_mode: late
+model: survpath_ext
