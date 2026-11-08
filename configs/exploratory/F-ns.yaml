@@ -1,0 +1,6 @@
+# F-ns (exploratory): F without stage (clinical late fusion with age and grade only).
+config_id: F-ns
+description: F without stage (age, grade)
+model: survpath_ext
+clin_mode: late
+clin_vars: [age, grade]

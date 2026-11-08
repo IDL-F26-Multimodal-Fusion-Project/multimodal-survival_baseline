@@ -42,13 +42,15 @@ FULL_RNA = "/scratch/sadeniji/idl_exports/v1/rna_full_{cohort}.csv.gz"
 L1_RATIOS = (0.1, 0.5, 0.9)
 
 
-def clinical_matrix(pts: pd.DataFrame, train_ids: list) -> pd.DataFrame:
+def clinical_matrix(pts: pd.DataFrame, train_ids: list, variables=("age", "stage", "grade")) -> pd.DataFrame:
     age = pts["age"].astype(float)
     med = age.loc[train_ids].median()
     age = age.fillna(med)
     mu, sd = age.loc[train_ids].mean(), age.loc[train_ids].std() or 1.0
     X = pd.DataFrame({"age": (age - mu) / sd}, index=pts.index)
-    for col in ("stage", "grade"):
+    if "age" not in variables:
+        X = X.drop(columns="age")
+    for col in [c for c in ("stage", "grade") if c in variables]:
         d = pd.get_dummies(pts[col].astype(int), prefix=col, dtype=float)
         X = X.join(d.drop(columns=d.columns[0]) if d.shape[1] > 1 else d.iloc[:, :0])
     keep = X.loc[train_ids].std() > 0
@@ -106,18 +108,19 @@ def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, re
     tr, te = load_split(f"splits/{split_kind}/tcga_{cohort}", fold, REPO)
     tr = [c for c in tr if c in pts.index]
     te = [c for c in te if c in pts.index]
-    X = clinical_matrix(pts, tr) if model_id == "B1" else zscore(X_all, tr)
+    X = (clinical_matrix(pts, tr) if model_id == "B1" else
+         clinical_matrix(pts, tr, ("age", "grade")) if model_id == "B1ns" else zscore(X_all, tr))
     y_tr = Surv.from_arrays(event=pts.loc[tr, "event"].astype(bool).values, time=pts.loc[tr, "time"].values)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        if model_id == "B1":
+        if model_id in ("B1", "B1ns"):
             model = CoxPHSurvivalAnalysis(alpha=0.01).fit(X.loc[tr].values, y_tr)
             extra = {"n_features": X.shape[1], "features": list(X.columns)}
         else:
             model, alpha = fit_coxnet(X.loc[tr].values, y_tr, pts.loc[tr, "site"].values)
             extra = {"n_features": X.shape[1], "n_nonzero": int((model.coef_[:, -1] != 0).sum()),
                      "l1_ratio": float(model.l1_ratio), "alpha": alpha}
-    pkw = {} if model_id == "B1" else {"alpha": alpha}
+    pkw = {} if model_id in ("B1", "B1ns") else {"alpha": alpha}
     risk = model.predict(X.loc[te].values, **pkw)
     edges = compute_bin_edges(pts.loc[tr, "time"], pts.loc[tr, "event"], 4)
     t_eval = eval_times(pts.loc[tr, "time"].values, pts.loc[te, "time"].values, edges)
@@ -125,7 +128,7 @@ def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, re
     metrics = evaluate(pts.loc[tr, "time"].values, pts.loc[tr, "event"].values,
                        pts.loc[te, "time"].values, pts.loc[te, "event"].values, risk, S, edges)
     cid = model_id if split_kind == "5foldcv" else f"S1_{model_id}"  # S1: random folds
-    cfg = {"config_id": cid, "model": "cox_" + ("clinical" if model_id == "B1" else "elasticnet")}
+    cfg = {"config_id": cid, "model": "cox_" + ("clinical" if model_id in ("B1", "B1ns") else "elasticnet")}
     d = run_dir(results_root, cfg, cohort, 1, fold)
     pd.DataFrame({"case_id": te, "time": pts.loc[te, "time"].values, "event": pts.loc[te, "event"].values,
                   "risk": risk}).to_csv(os.path.join(d, "predictions.csv"), index=False)
@@ -140,7 +143,7 @@ def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, re
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cohort", required=True, choices=["luad", "kirc", "ucec"])
-    ap.add_argument("--models", nargs="+", default=["B1", "B2", "B2h"], choices=["B1", "B2", "B2h"])
+    ap.add_argument("--models", nargs="+", default=["B1", "B2", "B2h"], choices=["B1", "B2", "B2h", "B1ns"])
     ap.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     ap.add_argument("--results_root", default=os.environ.get("RESULTS_ROOT", "results"))
     ap.add_argument("--random_folds", action="store_true", help="S1: random folds; records as S1_<model>")
