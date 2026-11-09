@@ -385,6 +385,30 @@ def test_single_branch():
         build_model("survpath_ext", sizes, 15, 4, 16, single_branch="clinical")
 
 
+def test_external_all_patients_fit_and_scoring(synth, tmp_path, monkeypatch):
+    import survext.train.train_survival as T
+    from survext.data.cohort import Cohort
+    from survext.data.dataset import make_loader
+    from survext.eval.external import ExternalFold
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    cfg = load_config(None, ["model=snn", "epochs=1", "config_id=T_ext"])
+    rec = run(cfg, "luad", -1, 1, None, str(tmp_path), root="/", device=torch.device("cpu"))
+    d = tmp_path / "external" / "survext" / "T_ext" / "luad" / "seed1" / "foldall"
+    assert rec["fold"] == "all" and rec["n_train"] == 60 and (d / "model.pt").exists()
+    state = torch.load(d / "fold_state.pt", weights_only=False)
+    coh = _cohort(synth)
+    # an "external" cohort: same patients relabelled, scaled with the saved TCGA scaler
+    ext = Cohort("ext", coh.patients.assign(site="CPTAC"), coh.rna, coh.pathway_names, coh.pathway_genes, coh.slides)
+    fold = ExternalFold(ext, state)
+    assert np.allclose(fold.rna_scaled.values, state["scaler"].transform(coh.rna).values)
+    ds = SurvDataset(fold, list(ext.patients.index), None, train=False, need_wsi=False)
+    from survext.models.factory import build_model
+    m = build_model("snn", coh.omic_sizes, coh.rna.shape[1], 4, 16)
+    m.load_state_dict(torch.load(d / "model.pt"))
+    ids, logits = T.predict(m, "snn", make_loader(ds, False, 0), torch.device("cpu"))
+    assert ids == list(ext.patients.index) and logits.shape == (60, 4)
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])
