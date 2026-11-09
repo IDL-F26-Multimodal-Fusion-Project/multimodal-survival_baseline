@@ -52,6 +52,10 @@ DEFAULTS = {
     "feat_noise_std": 0.0,
     "feat_dropout_p": 0.0,
     "slide_drop_p": 0.0,
+    # A2 RNA augmentations, training only (survext/augment/rna.py)
+    "pathway_mask_p": 0.0,
+    "gene_dropout_p": 0.0,
+    "rna_noise_std": 0.0,
 }
 
 
