@@ -1,0 +1,5 @@
+# A1.2: R0 + patch masking: each sampled patch zeroed with p = 0.25 (training only).
+config_id: A1.2
+description: SurvPath + patch masking p=0.25
+model: survpath
+patch_mask_p: 0.25
