@@ -105,7 +105,7 @@ def embed(model, tiles, device):
     return model((x - mean) / std).float().cpu()                   # normalise, embed, return on CPU
 
 
-def process(path, model, device, out_dir, batch, max_tiles, threads, name=None):
+def process(path, model, device, out_dir, batch, max_tiles, threads, name=None, stain_norm="none"):
     """Handle one slide. Returns a short status string."""
     slide = openslide.OpenSlide(str(path))                         # open the slide
     mpp = get_mpp(slide)                                           # pixel size
@@ -125,17 +125,32 @@ def process(path, model, device, out_dir, batch, max_tiles, threads, name=None):
         cv2.rectangle(qc, (int(x / sx), int(y / sy)), (int((x + step) / sx), int((y + step) / sy)), (0, 0, 255), 1)
     (out_dir / "qc").mkdir(parents=True, exist_ok=True)            # folder for the pictures
     Image.fromarray(qc).save(out_dir / "qc" / f"{name or path.stem}.jpg")  # save the picture
+    note = ""
+    read = lambda c: read_tile(slide, c[0], c[1], step, mpp)      # noqa: E731 - plain tile reader
+    if stain_norm == "macenko":                                    # A4: one Macenko fit per slide
+        from stain import apply as stain_apply, fit as stain_fit
+        pick = coords[np.sort(np.random.default_rng(0).choice(len(coords), min(64, len(coords)), replace=False))]
+        sample = [read(c) for c in pick]
+        try:
+            he, maxc = stain_fit(sample)
+            read = lambda c: stain_apply(read_tile(slide, c[0], c[1], step, mpp), he, maxc)  # noqa: E731
+            strip = np.concatenate([np.concatenate([t, stain_apply(t, he, maxc)], axis=0) for t in sample[:4]], axis=1)
+            Image.fromarray(strip).save(out_dir / "qc" / f"stain_{name or path.stem}.jpg")  # top: raw, bottom: normalised
+        except ValueError as e:                                    # too little stain: keep the raw colours
+            note = f", stain fit failed ({e}); unnormalised"
+    elif stain_norm != "none":
+        raise ValueError(f"stain_norm {stain_norm}")
     feats = []                                                     # embeddings collected here
     with ThreadPoolExecutor(threads) as pool:                      # several reader threads
         for i in range(0, len(coords), batch):                     # go through tiles in batches
             chunk = coords[i:i + batch]                            # this batch's corners
-            tiles = np.stack(list(pool.map(lambda c: read_tile(slide, c[0], c[1], step, mpp), chunk)))  # read tiles
+            tiles = np.stack(list(pool.map(read, chunk)))          # read (and normalise) tiles
             feats.append(embed(model, tiles, device))              # embed the batch
     feats = torch.cat(feats)                                       # [N, dim] for the whole slide
     tmp = out_dir / f".{name or path.stem}.tmp"                            # write to a temp name first
     torch.save(feats, tmp)  # plain [N, dim] tensor, the format the team's pt_files folders use
     os.replace(tmp, out_dir / f"{name or path.stem}.pt")                   # rename: a half-written file is never mistaken for done
-    return f"ok: {len(coords)} tiles"                              # report success
+    return f"ok: {len(coords)} tiles{note}"                        # report success
 
 
 def main():
@@ -144,6 +159,7 @@ def main():
     ap.add_argument("--slide-list", default=None)                  # or a CSV with columns path, slide_id (e.g. CPTAC DICOM entry files)
     ap.add_argument("--out-dir", required=True)                    # where to save features
     ap.add_argument("--encoder", default="resnet50")               # resnet50, uni or ctranspath
+    ap.add_argument("--stain-norm", default="none", choices=["none", "macenko"])  # A4: per-slide Macenko before embedding
     ap.add_argument("--weights", default=None)                     # ResNet-50 weights file (optional)
     ap.add_argument("--batch", type=int, default=64)               # tiles per GPU batch
     ap.add_argument("--threads", type=int, default=4)              # tile-reading threads
@@ -174,7 +190,7 @@ def main():
             print(f"[{n}/{len(slides)}] skip (done) {name}", flush=True)
             continue
         try:
-            status = process(path, model, device, out_dir, a.batch, a.max_tiles, a.threads, name)  # do the work
+            status = process(path, model, device, out_dir, a.batch, a.max_tiles, a.threads, name, a.stain_norm)  # do the work
         except Exception as e:                                     # one bad slide must not stop the job
             status = f"ERROR {type(e).__name__}: {e}"
         print(f"[{n}/{len(slides)}] {name} {status}", flush=True)  # progress line
