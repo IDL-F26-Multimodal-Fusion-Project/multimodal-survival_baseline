@@ -16,7 +16,7 @@ from survext.models.survpath_ext import SurvPathExt
 MODELS = ("survpath", "abmil", "snn", "survpath_ext")
 NEEDS_WSI = {"survpath": True, "abmil": True, "snn": False, "survpath_ext": True}
 # config keys passed to SurvPathExt (all off by default; see survext/utils/run.py)
-EXT_KEYS = ("clin_mode", "clin_vars", "clin_mask_p", "mod_drop_p", "mod_drop_fill")
+EXT_KEYS = ("clin_mode", "clin_vars", "clin_mask_p", "mod_drop_p", "mod_drop_fill", "single_branch")
 
 
 def build_model(name: str, omic_sizes: list, n_genes: int, n_classes: int = 4,

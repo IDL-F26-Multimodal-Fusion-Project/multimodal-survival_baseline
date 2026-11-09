@@ -1,0 +1,5 @@
+# D5b: R0 with loss alpha 0.9.
+config_id: D5b
+description: SurvPath, NLL alpha 0.9
+model: survpath
+alpha_surv: 0.9
