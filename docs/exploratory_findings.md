@@ -132,7 +132,8 @@ Result so far (c-index):
 | B1 clinical Cox with stage | 0.658 | 0.724 | 0.768 |
 | X2.3-ns F on prototypes + Cox loss, no stage (age, grade) | 0.612 | 0.712 | 0.671 |
 | X2.3 (with stage) | 0.624 | 0.732 | 0.716 |
-| F-ns | *pending* | *pending* | *pending* |
+| F-ns F without stage (age, grade; NLL loss, all tiles) | 0.585 | 0.613 | 0.595 |
+| F (with stage) | 0.596 | 0.678 | 0.672 |
 
 Paired differences (source `exploratory/x2/x2_cptac_and_nostage.csv`):
 
@@ -141,6 +142,17 @@ Paired differences (source `exploratory/x2/x2_cptac_and_nostage.csv`):
 | X2.3-ns vs B1ns (both without stage) | +0.083 [0.010, 0.157]* | +0.057 [0.017, 0.100]* | +0.006 [-0.064, 0.072] |
 | X2.3-ns vs X2.3 (cost of removing stage) | -0.013 [-0.033, 0.007] | -0.020 [-0.042, 0.001] (b) | -0.045 [-0.069, -0.023]* |
 | X2.3-ns vs B1 (clinical Cox with stage) | -0.047 [-0.110, 0.013] | -0.012 [-0.059, 0.039] | -0.097 [-0.160, -0.037]* |
+
+F-ns against every baseline (paired bootstrap, 5,000; source `exploratory/x2/fns_vs_all.csv`):
+
+| F-ns vs | LUAD | KIRC | UCEC |
+|---|---|---|---|
+| B1ns clinical Cox, no stage | +0.057 [-0.010, 0.125] | -0.041 [-0.087, 0.003] | -0.070 [-0.131, -0.010]* |
+| F (cost of removing stage) | -0.010 [-0.043, 0.023] | -0.065 [-0.102, -0.029]* | -0.078 [-0.124, -0.036]* |
+| X2.3-ns (same, prototypes + Cox loss) | -0.026 [-0.077, 0.025] | -0.099 [-0.134, -0.065]* | -0.076 [-0.136, -0.014]* |
+| R0 SurvPath | +0.011 [-0.019, 0.041] | +0.012 [-0.033, 0.056] | +0.039 [-0.009, 0.087] |
+| B3 SNN | -0.032 [-0.088, 0.030] | -0.044 [-0.096, 0.007] | +0.004 [-0.072, 0.081] |
+| B1 clinical Cox with stage | -0.073 [-0.134, -0.013]* | -0.110 [-0.163, -0.059]* | -0.173 [-0.235, -0.110]* |
 
 X2.3-ns against every baseline (paired bootstrap, 5,000; source `exploratory/x2/x23ns_vs_all.csv`):
 
@@ -165,4 +177,10 @@ with the RNA models. It does not beat clinical Cox with stage. So "deep model be
 baseline" holds only when the baseline lacks stage, which reconciles our results with published
 claims (MMP's LUAD clinical baseline 0.528 vs our age-only 0.529). The no-stage comparison was added
 after the main results.
+
+The pre-specified F does not show this. Without stage, F (trained with the NLL loss) loses 0.065 /
+0.078 on KIRC / UCEC, is level with the no-stage clinical model on LUAD and KIRC and below it on UCEC
+(-0.070, excluding 0), and is not distinguishable from SurvPath. The no-stage advantage, and the small
+cost of removing stage, appear only with the Cox loss (X2.3-ns vs F-ns: -0.026 / -0.099* / -0.076*).
+So the no-stage result is a property of the Cox-loss model (exploratory), not of F.
 
