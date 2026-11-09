@@ -1,6 +1,6 @@
 # Findings: multimodal survival on TCGA LUAD, KIRC, UCEC
 
-Living results log, updated as runs finish. Last update: **2026-11-08 16:30 EST**. Audited
+Living results log, updated as runs finish. Last update: **2026-11-08 16:25 EST**. Audited
 against the result files at that time (section 15 lists where each number comes from).
 
 > **Repository copy.** Paths in section 15 under `/scratch/joyinola/indl_project/` are on Narval.
@@ -361,7 +361,7 @@ Interpretation: adding clinical data at the head improves SurvPath on both held-
 every fold, more than on LUAD where it was chosen. F is still below clinical Cox alone. As
 for R0, removing the slide raises F's c-index on all three cohorts.
 
-## 12. A4: stain normalisation (in progress)
+## 12. A4: stain normalisation
 
 Method: per-slide Macenko normalisation to the standard reference stain before UNI, on the
 same tiles as the original features (fit on 64 tissue tiles per slide). Visual check on 2 TCGA
@@ -501,6 +501,8 @@ TCGA extraction, then 3 cohorts.
 Final stage (after it): all tables, paired patient bootstrap for every comparison, figures
 (data-efficiency curve, TCGA-vs-CPTAC embeddings, KM, calibration, forest), LaTeX table, final
 audit of this file, per-experiment READMEs, report draft.
+Exploratory analyses run after the final stage are kept separately in
+`Exploratory_Findings.md`, so they do not change this file's results.
 If time remains (exploratory): added value over clinical data (B1 + RNA / slide ensembles,
 clinico-genomic Cox, within-stage c-index, clinical-only deep model); A5 hospital-signal removal;
 colour-only and case-mix-controlled S6; S6 on the SurvPath paper's cohorts.

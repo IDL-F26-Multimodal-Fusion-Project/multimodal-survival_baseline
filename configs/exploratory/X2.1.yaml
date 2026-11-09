@@ -1,0 +1,6 @@
+# X2.1 (exploratory): R0 on 16 per-fold k-means prototype tokens per slide (simplified MMP), NLL loss.
+# Features: $SCRATCH/indl_project/features/proto16_uni/fold{fold}/pt_files (pass --features_dir).
+config_id: X2.1
+description: SurvPath on 16 prototype tokens, NLL
+model: survpath
+pad_to_n_patches: false

@@ -1,0 +1,6 @@
+# X2.4 (exploratory): ABMIL (slides only) on prototypes with the Cox loss: does the image branch improve?
+config_id: X2.4
+description: ABMIL on 16 prototype tokens, Cox loss batch 64
+model: abmil
+pad_to_n_patches: false
+loss: cox

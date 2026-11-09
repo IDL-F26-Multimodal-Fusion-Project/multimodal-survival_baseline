@@ -1,0 +1,8 @@
+# X2.3-ns (exploratory): X2.3 (F on prototypes, Cox loss) without stage (age, grade).
+config_id: X2.3-ns
+description: F on 16 prototype tokens, Cox loss, without stage
+model: survpath_ext
+clin_mode: late
+clin_vars: [age, grade]
+pad_to_n_patches: false
+loss: cox

@@ -1,0 +1,6 @@
+# X2.2 (exploratory): X2.1 trained with the Cox partial likelihood, 64 patients per step (as MMP).
+config_id: X2.2
+description: SurvPath on 16 prototype tokens, Cox loss batch 64
+model: survpath
+pad_to_n_patches: false
+loss: cox

@@ -438,6 +438,30 @@ def test_weighted_cindex_matches_sksurv_on_resamples():
         assert np.isclose(weighted_cindex(P, C, w)[0], harrell_cindex(t[idx], e[idx], r[idx]))
 
 
+def test_cox_loss_matches_hand_computation():
+    from survext.train.train_survival import cox_loss
+    t = torch.tensor([5.0, 3.0, 8.0, 1.0]); e = torch.tensor([1.0, 0.0, 1.0, 1.0]); r = torch.tensor([0.2, -0.1, -0.5, 0.9])
+    # Breslow: for each event i, r_i - log sum_{t_j >= t_i} exp(r_j); averaged over events
+    want = 0.0
+    for i in range(4):
+        if e[i]:
+            want += r[i] - torch.log(torch.exp(r[t >= t[i]]).sum())
+    assert torch.isclose(cox_loss(r, t, e), -want / 3)
+    assert cox_loss(r, t, torch.zeros(4)) is None
+
+
+def test_cox_training_end_to_end(synth, tmp_path, monkeypatch):
+    import survext.train.train_survival as T
+    monkeypatch.setattr(T, "default_paths", lambda cohort, ps="hallmarks": dict(synth["paths"]))
+    cfg = load_config(None, ["model=survpath", "loss=cox", "cox_batch=16", "epochs=2", "n_patches=32",
+                             "pad_to_n_patches=false", "wsi_dim=16", "config_id=T_cox"])
+    rec = run(cfg, "luad", 0, 1, None, str(tmp_path), root="/", feature_cache=synth["cache"], device=torch.device("cpu"))
+    assert 0 <= rec["cindex"] <= 1
+    with pytest.raises(ValueError):
+        run(load_config(None, ["model=snn", "loss=mse", "epochs=1"]), "luad", 0, 1, None, str(tmp_path / "x"),
+            root="/", device=torch.device("cpu"))
+
+
 def test_clin_vars_and_shuffle(synth):
     from survext.models.survpath_ext import ClinicalEncoder
     enc = ClinicalEncoder(8, ["stage", "grade"])

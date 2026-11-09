@@ -1,0 +1,408 @@
+% 11-785 Final Report: Generalizable Multimodal Cancer Survival Prediction
+% NeurIPS 2019 format (as the proposal and midterm). Needs neurips_2019.sty and figures/ next to this file.
+% Every number is taken from the audited results in the repository (docs/findings.md,
+% baseline_results/final/, Exploratory_Findings.md); see the Data and code availability section.
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[final]{neurips_2019}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage{amsfonts,amsmath,amssymb}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+
+\title{Generalizable Multimodal Cancer Survival Prediction:\\
+Does Fusing Slides, Transcriptomics and Clinical Data Survive a Change of Hospital?\\
+\large Final Report (draft, 2026-11-08)}
+
+\author{%
+  Samuel Akinwumi Adeniji \And Simbiat Damilola Adetoro \And Goodness \And Peter\\
+  \texttt{Team Alpha Rwanda, Project 44}
+}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Deep models that fuse whole-slide pathology images with transcriptomics report better cancer
+survival prediction than either modality alone. We test whether this holds under a strict protocol:
+three TCGA cancers (LUAD, KIRC, UCEC; 1{,}461 patients), cross-validation that holds out whole
+hospitals, three seeds, a stage-based clinical Cox baseline, paired patient-bootstrap intervals for
+every comparison, and an external test on independent CPTAC cohorts (631 patients). Under this
+protocol the published fusion model SurvPath does not beat an RNA-only network, scores the same when
+fed other patients' RNA, and improves when its slide branch is removed; pooled slide features
+identify the source hospital with 84--90\% balanced accuracy. Adding clinical variables at the risk
+head (our final model F, chosen by a rule fixed in advance) improves SurvPath by $+0.078$ and $+0.117$
+c-index on the two cohorts not used to choose it and by $+0.11$ to $+0.15$ on CPTAC, but a clinical Cox
+model on age, stage and grade remains better within TCGA and cannot be distinguished from F on
+CPTAC. Contrastive pretraining, modality dropout, feature augmentations and architecture changes give
+no detectable gain; stain normalisation helps only on external hospitals. In a post-hoc analysis, a
+Cox partial-likelihood loss over patient batches (as in MMP) is the first change that improves the
+slide branch and brings the fused model level with clinical Cox within TCGA.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\textbf{Problem.} Doctors estimate how long a cancer patient is likely to live mostly from the
+tumour's stage. Hospitals now also have digital images of the tumour tissue (whole-slide images,
+gigapixel scans of stained tissue) and gene-activity measurements (RNA-seq). The question is whether
+a learning model that reads all three sources predicts survival better than stage alone, and whether
+it keeps working at a hospital whose data it has never seen.
+
+\textbf{Why it is hard.} Public cohorts have a few hundred patients but thousands of features per
+patient, so models can memorise their training data. Slides also carry each hospital's stain, scanner
+and preparation, which a model can learn instead of biology \cite{howard2021site}. Many published
+results use splits that mix hospitals and compare against clinical baselines that leave out stage.
+
+\textbf{Objectives} (from the proposal). (O1) Fuse slides, pathway-level RNA and clinical data, and
+beat the unimodal and published multimodal baselines under hospital-held-out cross-validation.
+(O2) Use label-free contrastive pretraining to help when labelled patients are few. (O3) Test whether
+the gains hold at new hospitals (CPTAC).
+
+\textbf{Contributions.} (1) A reproducible protocol (hospital-held-out folds, training-fold-only time
+bins, 3 seeds, paired patient bootstrap, a pre-specified rule for choosing the final model, an
+external test) applied to 70 configurations. (2) A diagnosis, from several independent experiments,
+of why SurvPath fails to use its inputs in this setting. (3) A final model that fixes SurvPath on
+held-out cohorts and new hospitals. (4) Honest negative results for contrastive pretraining,
+modality dropout, augmentation and design changes, and a cohort-dependent effect of stain
+normalisation. (5) A post-hoc lead: a batched Cox loss is what the slide branch was missing.
+
+% =====================================================================
+\section{Related work and background}
+\textbf{Multimodal survival models.} MCAT \cite{chen2021mcat} uses genomic tokens to attend over
+slide patches; PORPOISE \cite{chen2022porpoise} fuses slide and molecular features at scale.
+SurvPath \cite{jaume2024survpath} turns RNA into 50--331 biological-pathway tokens and fuses them
+with patch tokens in one transformer; it is our reference model (B6/R0). MMP \cite{song2024mmp}
+summarises each slide into a few morphological prototypes and trains with a Cox loss over patient
+batches. Both report gains over clinical, RNA-only and slide-only baselines on TCGA with
+disease-specific survival (DSS); MMP's clinical baseline uses age, sex and grade but not stage.
+
+\textbf{Slide encoders and batch effects.} Slides are cut into tiles and each tile is encoded by a
+frozen pretrained network: UNI \cite{chen2024uni} (ViT-L, self-supervised on 100M pathology tiles),
+CTransPath \cite{wang2022ctranspath} (Swin-T, used by SurvPath) or ImageNet ResNet-50. Slides are
+aggregated by attention-based multiple-instance learning (ABMIL \cite{ilse2018attention}). Howard et
+al. \cite{howard2021site} showed that TCGA slides carry site-specific signatures that inflate results
+when hospitals are shared between training and test. Stain normalisation \cite{macenko2009} maps
+every slide to one reference colour.
+
+\textbf{Metrics and baselines.} Harrell's concordance index \cite{harrell1982cindex} measures how
+well predicted risks rank patients' survival; Uno's IPCW c-index \cite{uno2011cstat} corrects for
+censoring; the integrated Brier score \cite{graf1999brier} measures calibration. The classical
+baseline is Cox proportional-hazards regression on clinical variables; elastic-net Cox is the
+standard linear baseline for gene expression.
+
+% =====================================================================
+\section{Methodology}
+\subsection{Data and preparation}\label{sec:data}
+\textbf{TCGA.} LUAD, KIRC and UCEC patients with a diagnostic slide, primary-tumour RNA-seq and
+overall survival (OS) from TCGA-CDR \cite{liu2018tcgacdr}: 452 / 508 / 501 patients with 161 / 169 / 81
+deaths and 514 / 513 / 561 slides. Survival in months = days / 30; censoring = 1 $-$ event.
+\textbf{RNA:} STAR TPM, $\log_2(\mathrm{TPM}+0.001)$, the 4{,}241 genes of the 50 MSigDB Hallmark
+pathways \cite{liberzon2015hallmark}, scaled on the training fold. \textbf{Slides:} tissue mask
+(Otsu on saturation), 256$\times$256 tiles at 20$\times$ (0.5\,\textmu m/pixel) with $\geq$50\% tissue,
+each embedded by a frozen encoder into 1{,}024 (UNI, ResNet-50) or 768 (CTransPath) numbers.
+\textbf{Clinical:} age, AJCC stage (I--IV), grade (TCGA-LUAD has no grade), each with an
+``unknown'' level.
+
+\textbf{Folds.} Five folds per cancer that keep every hospital (tissue source site) whole, balanced
+for deaths; every patient is tested once. Random folds are kept for comparison (S1).
+
+\textbf{CPTAC external test.} The matching CPTAC cohorts (LUAD, CCRCC for KIRC, UCEC): patients with
+RNA, valid OS and a tumour slide: 205 / 200 / 227 patients with 55 / 32 / 34 deaths and 597 / 440 / 546
+DICOM slides, downloaded from IDC and processed with exactly the TCGA pipeline (RNA: same genes and
+transform; per-gene mean correlation with TCGA 0.93--0.96).
+
+\textbf{Training and batch sampling.} One patient per step (batch size 1); 4{,}096 random tiles per
+patient per epoch in training, all tiles at test; patients drawn with a sampler weighted by
+(time bin, censoring) class; RAdam, learning rate $5\times10^{-4}$, weight decay $10^{-3}$, cosine
+schedule with one warm-up epoch, 20 epochs, last epoch scored.
+
+\subsection{Models}
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 4mm, box/.style={draw,rounded corners,align=center,minimum height=6mm}]
+\node[box,fill=blue!8] (wsi) {Slide: $N$ tiles $\times$ 1{,}024\\(frozen UNI)};
+\node[box,fill=blue!8,below=of wsi] (rna) {RNA: 50 pathways\\(4{,}241 genes)};
+\node[box,fill=blue!8,below=of rna] (clin) {Clinical: age,\\stage, grade};
+\node[box,right=of wsi] (proj) {Linear\\$\to N\times256$};
+\node[box,right=of rna] (snn) {50 pathway SNNs\\$\to 50\times256$};
+\node[box,right=of clin] (cemb) {3 tokens\\$\to 3\times256$};
+\node[box,fill=orange!12,right=12mm of $(proj)!0.5!(snn)$, minimum height=14mm] (att) {Cross-attention\\pathways $\leftrightarrow$ tiles\\$\to (50{+}N)\times128$};
+\node[box,right=of att] (pool) {Mean per\\modality\\$\to 2\times128$};
+\node[box,fill=green!10,right=of pool, minimum height=14mm] (head) {Risk head\\(MLP)\\$\to$ 4 hazards};
+\draw[-Latex] (wsi)--(proj); \draw[-Latex] (rna)--(snn);
+\draw[-Latex] (proj)--(att); \draw[-Latex] (snn)--(att); \draw[-Latex] (att)--(pool); \draw[-Latex] (pool)--(head);
+\draw[-Latex] (clin)--(cemb); \draw[-Latex,dashed] (cemb) -| node[pos=0.25,below]{F only: late fusion (+128)} (head);
+\end{tikzpicture}}
+\caption{SurvPath (R0) and our final model F. F adds the clinical tokens (mean, projected to 128) to
+the risk head only; clinical tokens inside the attention (E1.1) did worse. Shapes are per patient.}
+\label{fig:model}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Models. Parameter counts are trainable parameters for LUAD inputs (\texttt{model\_sizes.csv}).}
+\label{tab:models}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Model & Inputs & Structure & Parameters \\
+\midrule
+B1 clinical Cox & age, stage, grade & Cox PH, ridge $\alpha$=0.01 & $\leq$9 \\
+B2 / B2h & all protein-coding / 4{,}241 Hallmark genes & elastic-net Cox, penalty by inner CV & sparse \\
+B3 SNN & 4{,}241 genes & self-normalising MLP & 1.15M \\
+B4 ABMIL & tiles $N\times1{,}024$ & gated attention pooling + MLP & 0.46M \\
+R0 SurvPath (= B6) & tiles + 50 pathway tokens & Fig.~\ref{fig:model} without clinical & 5.53M \\
+F (final) & tiles + pathways + clinical & R0 + clinical late fusion & 5.58M \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Extensions tested} (each changes one setting relative to R0, LUAD first): \textbf{E1} clinical
+tokens in the attention, at the head (late fusion), with masking, leave-one-variable-out, and a
+shuffled-values control; \textbf{E2} modality dropout (drop the slide or the RNA with $p$ = 0.1--0.3,
+learned missing tokens or zeros); \textbf{E3} contrastive pretraining (below); \textbf{A1--A3}
+patch subsampling, patch masking, feature noise, slide drop, feature dropout, pathway masking, gene
+dropout, RNA noise, rank / z-score RNA scaling, within-bin mixup; \textbf{A4} Macenko stain
+normalisation \cite{macenko2009} before UNI (one fit per slide); \textbf{D} 331 Reactome+Hallmark
+pathways, RNA-only and slide-only branches, 2 attention heads or blocks, loss weight $\alpha$, 8 time
+bins, early stopping on held-out training hospitals; \textbf{encoders} ResNet-50 and CTransPath.
+
+\textbf{Contrastive pretraining (E3, objective O2).} Before survival training, SurvPath's slide
+projection and pathway networks are trained so that each patient's mean slide embedding $s_i$ and RNA
+embedding $r_i$ match (symmetric InfoNCE, temperature $\tau$ = 0.1, batches of 128, no labels) on all
+training-fold patients, optionally plus every patient of the other two cohorts:
+$\mathcal{L}_{\mathrm{NCE}}=-\frac{1}{2B}\sum_i\big[\log\frac{e^{\langle s_i,r_i\rangle/\tau}}{\sum_j e^{\langle s_i,r_j\rangle/\tau}}+\log\frac{e^{\langle s_i,r_i\rangle/\tau}}{\sum_j e^{\langle s_j,r_i\rangle/\tau}}\big]$.
+Data efficiency is tested with 25\% and 50\% of each fold's labelled patients (same subset for every model).
+
+\subsection{Loss function}
+Time is split into $K$=4 bins at the quartiles of the training fold's death times. For patient $i$
+in bin $y_i$ with censoring $c_i$, the model outputs hazards $h_{i,k}=\sigma(f_k(x_i))$ and survival
+$S_{i,k}=\prod_{j\leq k}(1-h_{i,j})$. The discrete-time negative log-likelihood
+\cite{zadeh2021bias} is
+$\mathcal{L}_{\mathrm{NLL}} = -(1-\alpha)\big[(1-c_i)\log h_{i,y_i}+(1-c_i)\log S_{i,y_i-1}+c_i\log S_{i,y_i}\big]-\alpha\,(1-c_i)\big[\log h_{i,y_i}+\log S_{i,y_i-1}\big]$
+with $\alpha$=0.5; the risk score is $r_i=-\sum_k S_{i,k}$. The post-hoc analysis (Section~\ref{sec:explo})
+also uses the Cox partial likelihood over a batch $B$: $\mathcal{L}_{\mathrm{Cox}}=-\frac{1}{\sum_i\delta_i}\sum_{i\in B}\delta_i\big[r_i-\log\sum_{j\in B:\,t_j\geq t_i}e^{r_j}\big]$ ($\delta_i$ = death observed).
+
+\subsection{Evaluation metrics and statistics}
+Harrell's c-index $C=\frac{\sum_{i,j}\mathbb{1}[t_i<t_j]\,\delta_i\,\mathbb{1}[r_i>r_j]}{\sum_{i,j}\mathbb{1}[t_i<t_j]\,\delta_i}$
+(ties in risk count 0.5) is the primary metric; also Uno's IPCW c-index and the integrated Brier
+score over the follow-up quartiles. Each configuration is trained with seeds 1--3 on the 5 folds
+(15 runs). \textbf{Paired patient bootstrap:} to compare model A with B, test patients are resampled
+5{,}000 times within each fold (the same draw for both models and all seeds) and the c-index
+difference is averaged over folds and seeds, giving $\Delta$ [95\% CI]. On CPTAC, each model's 3 seeds
+are averaged by risk rank and patients are resampled. About 160 comparisons are reported, so a few
+intervals that exclude 0 are expected by chance; intervals with an edge within 0.005 of 0 are called
+borderline. \textbf{Choosing F:} before the LUAD ablations finished we fixed the rule that a block's
+best configuration joins F only if it beats R0 on LUAD on average and in at least 3 of 5 folds; LUAD
+is the development cohort and KIRC, UCEC and CPTAC are used only for confirmation.
+
+% =====================================================================
+\section{Baselines and reproduction}
+\textbf{SurvPath reproduction.} On the paper's own five cohorts, splits and labels (CTransPath
+features we extracted), our SurvPath reaches an overall c-index of 0.602 vs 0.629 reported
+(BLCA 0.572 vs 0.625, BRCA 0.615 vs 0.655, COADREAD 0.632 vs 0.673, HNSC 0.607 vs 0.600, STAD
+0.585 vs 0.592), and the paper's RNA-only SNN baseline 0.551 vs 0.550. Our training code
+(\texttt{survext}) reproduces the original \texttt{main.py} SurvPath on LUAD (0.572 vs 0.572), and every
+extension with its switch off reproduces R0's metrics exactly.
+
+\begin{table}[t]
+\centering\small
+\caption{Main results: c-index. TCGA: mean of 15 runs (5 hospital-held-out folds $\times$ 3 seeds; Cox
+models 5 runs). CPTAC: models trained on all TCGA, 3-seed ensemble. Best per column in bold. F was
+chosen on LUAD, so its LUAD number is optimistic. Fc was tested after F was chosen (exploratory).}
+\label{tab:main}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{TCGA, hospital-held-out CV} & \multicolumn{3}{c}{CPTAC external} \\
+Model & LUAD & KIRC & UCEC & LUAD & CCRCC & UCEC \\
+\midrule
+B1 clinical Cox (age, stage, grade) & \textbf{0.658} & \textbf{0.724} & \textbf{0.768} & \textbf{0.650} & 0.741 & \textbf{0.688} \\
+B2h elastic-net Cox, Hallmark RNA & 0.644 & 0.659 & 0.651 & 0.642 & 0.672 & 0.615 \\
+B3 SNN, RNA & 0.617 & 0.657 & 0.590 & 0.537 & 0.700 & 0.573 \\
+B4 ABMIL, slides (UNI) & 0.546 & 0.621 & 0.547 & 0.521 & 0.620 & 0.489 \\
+R0 SurvPath (B6) & 0.574 & 0.601 & 0.556 & 0.490 & 0.597 & 0.465 \\
+\textbf{F} = SurvPath + clinical late fusion & 0.596 & 0.678 & 0.672 & 0.597 & 0.713 & 0.612 \\
+F, stain-normalised UNI (A4.2) & 0.579 & 0.684 & 0.651 & 0.596 & 0.733 & 0.642 \\
+F, CTransPath (Fc, exploratory) & 0.613 & 0.706 & 0.709 & 0.602 & \textbf{0.764} & 0.668 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Baselines (Table~\ref{tab:main}).} The clinical Cox model is the best model in the project:
+it beats SurvPath on all three cohorts (paired $\Delta$ +0.085 [0.024, 0.151], +0.123 [0.052, 0.185],
++0.212 [0.137, 0.283]). Elastic-net Cox on Hallmark genes is at or above the SNN on every cohort.
+SurvPath (slides + RNA) is below the RNA-only SNN on all three cohorts ($-$0.043, $-$0.056, $-$0.034) and
+not consistently above slides-only ABMIL.
+
+% =====================================================================
+\section{Results and analysis}\label{sec:results}
+\subsection{Why SurvPath does not beat RNA alone (failure analysis)}
+Five independent results point the same way.
+(i) \textbf{The RNA is not used.} Running SurvPath through the released code, which feeds each
+patient another patient's RNA (a row-alignment bug), gives the same c-index as correctly aligned RNA
+(LUAD, 3 seeds: 0.558 vs 0.560). (ii) \textbf{The slide branch costs performance.} SurvPath with its
+slide branch removed scores 0.637 on LUAD, +0.063 [0.003, 0.121] over the full model (borderline);
+models trained with modality dropout score 0.63--0.64 when the slide is removed at test time vs
+0.55--0.57 with it, and the same holds for F on every cohort (0.638 / 0.711 / 0.716 without the slide
+vs 0.596 / 0.678 / 0.672). (iii) \textbf{Slides encode the hospital.} A logistic regression on mean-pooled
+UNI slide features predicts the source hospital with balanced accuracy 0.846 / 0.901 / 0.836 (chance
+0.067 / 0.100 / 0.071), versus 0.149 / 0.375 / 0.237 from RNA. (iv) \textbf{Slides add little on top of
+RNA:} averaging the SNN's and ABMIL's risk ranks changes the SNN's c-index by $-$0.012 / +0.007 / +0.005.
+(v) \textbf{Memorisation is encoder-dependent but is not the cause:} with UNI, every slide model drives
+its training loss to about 0.01 (Fig.~\ref{fig:curves}), with ResNet-50 or CTransPath it does not, yet
+slide-only and SurvPath c-indices are unchanged.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/training_curves.png}
+\caption{Training vs validation (LUAD). Left: mean training loss of 15 runs (log scale); every UNI
+slide model memorises the training set, ResNet-50 and CTransPath models do not. Right: c-index of
+SurvPath on held-out training hospitals (inner validation, D\_IV) per epoch: it peaks at 0.558
+(epoch 7) and falls to 0.528, so test performance does not follow the training loss.}
+\label{fig:curves}
+\end{figure}
+
+\subsection{Extensions and ablations (sensitivity analysis)}
+\textbf{Clinical data (E1).} Late fusion at the head (E1.2) is the only extension that passed the
+selection rule: +0.022 over R0 on LUAD, 4 of 5 folds ($\Delta$ [$-$0.011, 0.055], not resolved on LUAD
+alone). Clinical tokens inside the attention do worse ($-$0.021); removing stage is the worst variant
+($-$0.027); shuffling the clinical values removes any benefit. \textbf{Modality dropout (E2),
+contrastive pretraining (E3), augmentations (A1--A3) and design changes (D)}: no configuration
+improves on R0 (all paired intervals include 0, except RNA noise, borderline worse). Pretraining is
+learned (a slide retrieves its own patient's RNA 55\% of the time, chance 0.07\%) but changes the
+c-index by less than 0.01 at 100\%, 50\% and 25\% of the labels (data-efficiency figure in the
+repository), so objective O2 is not met. The larger pathway set, extra heads or blocks, the loss
+weight, 8 bins and early stopping have no detectable effect.
+
+\textbf{Final model F} (Table~\ref{tab:main}). On the cohorts not used to choose it, F beats SurvPath:
+KIRC +0.078 [0.022, 0.126], UCEC +0.117 [0.062, 0.167]; on CPTAC LUAD +0.107 [0.045, 0.172] and UCEC
++0.147 [0.036, 0.261] (CCRCC +0.115 [$-$0.009, 0.229]). Clinical Cox is better than F within TCGA
+($-$0.063, $-$0.045, $-$0.095, all excluding 0) but F cannot be distinguished from it on CPTAC
+($-$0.052, $-$0.032, $-$0.075, all intervals include 0).
+
+\textbf{Stain normalisation (A4) and encoders.} Macenko normalisation lowers slide-based hospital
+prediction only partly (to 0.739 / 0.854 / 0.790 balanced accuracy). Within TCGA it does not help
+SurvPath or F, and it lowers SurvPath to 0.510 on LUAD ($-$0.063 [$-$0.102, $-$0.026]); on new hospitals it
+raises SurvPath on all three CPTAC cohorts, resolved on UCEC (0.465 $\to$ 0.616). With CTransPath, F
+(Fc) is the best deep model on all cohorts and cannot be distinguished from clinical Cox on any CPTAC
+cohort (CCRCC 0.764 vs 0.741); slide-only and SurvPath models on CTransPath stay near chance on CPTAC.
+
+\textbf{Random vs hospital-held-out folds (S1).} Random folds give the slide-only model a higher
+c-index on all three cohorts (+0.014 / +0.039 / +0.049). On KIRC every model, clinical Cox included,
+scores higher on random folds, a fold-composition effect (two hospitals hold 48\% of KIRC patients).
+
+\textbf{Calibration and external shift.} All deep models predict too-low survival for high-risk
+patients (Fig.~\ref{fig:extra}a); the SNN is the best calibrated. CPTAC slides remain separable from TCGA
+slides (linear classifier 97--99.7\% balanced accuracy for every encoder); stain normalisation and
+CTransPath roughly halve the TCGA--CPTAC centroid distance on LUAD and KIRC but not on UCEC
+(Fig.~\ref{fig:extra}b).
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.53\linewidth}\centering\includegraphics[width=\linewidth]{figures/calibration_luad.png}\\(a) calibration, LUAD\end{minipage}\hfill
+\begin{minipage}{0.45\linewidth}\centering\includegraphics[width=\linewidth]{figures/forest_kirc.png}\\(c) c-index minus R0, KIRC\end{minipage}\\[2mm]
+\includegraphics[width=0.95\linewidth]{figures/embeddings_luad.png}\\(b) TCGA vs CPTAC slide embeddings (PCA fit on TCGA), LUAD
+\caption{(a) Predicted vs observed (Kaplan--Meier) survival by risk tertile at 12/24/36 months.
+(b) CPTAC slides (red) are shifted from TCGA (blue) with UNI; stain normalisation and CTransPath reduce
+the shift. (c) Every KIRC configuration vs R0 (mean and 95\% fold-bootstrap CI of the mean).}
+\label{fig:extra}
+\end{figure}
+
+\subsection{Post-hoc (exploratory) analyses}\label{sec:explo}
+These were run after the results above were complete and do not change F.
+\textbf{Disease-specific survival.} Re-fitting clinical Cox under DSS on the same patients makes it
+stronger, not weaker (KIRC 0.719 $\to$ 0.825, UCEC 0.768 $\to$ 0.813); stage alone carries almost all of
+its signal under both endpoints (age alone 0.48--0.59). The gap to clinical Cox is therefore not age
+predicting non-cancer deaths, and DSS would not close it.
+\textbf{Prototypes and a batched Cox loss (MMP-style).} Each slide was summarised into 16 tokens (mean
+UNI feature per k-means cluster, codebook fit on the training fold) and models were trained with the
+Cox loss over 64 patients per step (3 cohorts, 3 seeds, 5 folds, CPU). Prototypes alone change nothing
+($-$0.023 / $-$0.003 / +0.011 vs R0); the Cox loss adds +0.051 / +0.088 / +0.083 (resolved on KIRC and UCEC)
+and is the first change that improves slides-only ABMIL (+0.045 KIRC, +0.080 UCEC). F with
+prototypes and the Cox loss reaches 0.624 / 0.732 / 0.716 and cannot be distinguished from clinical Cox
+on any TCGA cohort ($-$0.034 [$-$0.089, 0.019], +0.008 [$-$0.036, 0.056], $-$0.051 [$-$0.115, 0.006]).
+
+% =====================================================================
+\section{Discussion}
+\textbf{Significance.} Under hospital-held-out and external evaluation, the multimodal gains reported
+for SurvPath do not appear: the model ignores its RNA, its slide branch encodes the hospital, and a
+staging-based Cox model beats every deep model within TCGA. Two published comparisons explain much of
+the difference from earlier reports: weaker RNA baselines (the SurvPath paper's SNN averaged 0.550; our
+RNA models reach 0.62--0.66) and clinical baselines without stage (MMP's LUAD clinical baseline scores
+0.528). Our fix, clinical late fusion, helps on cohorts and hospitals it was not chosen on, but the
+honest conclusion is that F matches clinical Cox at best.
+
+\textbf{Sensitivity and limitations.} (1) Results move by up to 0.05--0.09 between folds and by 0.03--0.05
+between seeds for slide models, so single-split comparisons would be unreliable; we report paired
+intervals instead, and with about 160 comparisons a few intervals exclude 0 by chance. (2) CPTAC has
+32--55 deaths per cohort, so differences below about 0.1 there are not resolved. (3) Selection effects:
+F was chosen on LUAD's test folds (its LUAD number is optimistic); CTransPath, stain-normalised and
+prototype variants were examined after seeing the results and are exploratory. (4) The hospital probe
+shows that slides identify the hospital, not why: part may be case mix rather than stain or scanner;
+the weak RNA probe and the partial drop with stain normalisation point to a large technical part.
+(5) The SurvPath reproduction is 0.027 below the published value overall, possibly from feature
+extraction differences. (6) The prototype analysis ran on CPU and uses a simplified MMP (hard k-means,
+no mixture weights).
+
+\section{Future directions}
+(1) Test the batched Cox loss and prototype summary on CPTAC and with CTransPath, and with
+contrastive pretraining (which was only tested with the NLL loss). (2) Ask directly whether RNA or
+slides add to stage: a clinico-genomic Cox model and discrimination within stage. (3) Remove hospital
+signal from slides (per-hospital feature centring, adversarial training) and check whether the hospital
+probe falls toward chance. (4) Larger external cohorts, so that differences of 0.02--0.05 can be resolved.
+
+\section{Conclusion}
+We built a strict evaluation for multimodal survival prediction and used it to test fusion,
+pretraining and robustness methods on three TCGA cancers and three CPTAC cohorts. Objective O1 is met
+only in part: our final model F fixes SurvPath on new cohorts and hospitals but does not beat a clinical
+Cox model on age, stage and grade. Objective O2 is not met: contrastive pretraining gives no
+data-efficiency gain. Objective O3 shows the main risk: models that rely on slides lose most at new
+hospitals, and stain normalisation recovers some of it. The most promising lead is the training
+objective: a Cox loss over patient batches is the first change that improves the slide branch.
+
+\paragraph{Team contributions.} \emph{[To be completed by the team: one line per member.]}
+From the repository history: data pipeline, folds, survext core, SurvPath reproduction and cluster
+setup (Samuel Adeniji); baselines B1--B7, extensions E1--E3, A1--A4, D, CTransPath, final model F, CPTAC
+download, processing and external test, statistics, figures and this report (Simbiat Adetoro);
+slide pipeline (Goodness); folds specification and Cox baseline prototype (Peter).
+
+\paragraph{Data and code availability.} Code, configurations, per-experiment READMEs, all result tables
+and the paired-bootstrap file: \url{https://github.com/IDL-F26-Multimodal-Fusion-Project/multimodal-survival_baseline}
+(\texttt{survext/}, \texttt{configs/}, \texttt{baseline\_results/}, \texttt{docs/findings.md}).
+
+\begin{thebibliography}{99}
+\small
+\bibitem{chen2021mcat} R.~J. Chen et al. Multimodal co-attention transformer for survival prediction in gigapixel whole slide images. \emph{ICCV}, 2021.
+\bibitem{chen2022porpoise} R.~J. Chen et al. Pan-cancer integrative histology-genomic analysis via multimodal deep learning. \emph{Cancer Cell}, 40(8), 2022.
+\bibitem{jaume2024survpath} G.~Jaume et al. Modeling dense multimodal interactions between biological pathways and histology for survival prediction. \emph{CVPR}, 2024.
+\bibitem{song2024mmp} A.~H. Song et al. Multimodal prototyping for cancer survival prediction. \emph{ICML}, 2024.
+\bibitem{chen2024uni} R.~J. Chen et al. Towards a general-purpose foundation model for computational pathology. \emph{Nature Medicine}, 30, 2024.
+\bibitem{wang2022ctranspath} X.~Wang et al. Transformer-based unsupervised contrastive learning for histopathological image classification. \emph{Medical Image Analysis}, 81, 2022.
+\bibitem{ilse2018attention} M.~Ilse, J.~Tomczak, M.~Welling. Attention-based deep multiple instance learning. \emph{ICML}, 2018.
+\bibitem{howard2021site} F.~M. Howard et al. The impact of site-specific digital histology signatures on deep learning model accuracy and bias. \emph{Nature Communications}, 12, 2021.
+\bibitem{macenko2009} M.~Macenko et al. A method for normalizing histology slides for quantitative analysis. \emph{IEEE ISBI}, 2009.
+\bibitem{harrell1982cindex} F.~E. Harrell et al. Evaluating the yield of medical tests. \emph{JAMA}, 247(18), 1982.
+\bibitem{uno2011cstat} H.~Uno et al. On the C-statistics for evaluating overall adequacy of risk prediction procedures with censored survival data. \emph{Statistics in Medicine}, 30(10), 2011.
+\bibitem{graf1999brier} E.~Graf et al. Assessment and comparison of prognostic classification schemes for survival data. \emph{Statistics in Medicine}, 18, 1999.
+\bibitem{zadeh2021bias} S.~G. Zadeh, M.~Schmid. Bias in cross-entropy-based training of deep survival networks. \emph{IEEE TPAMI}, 43(9), 2021.
+\bibitem{liu2018tcgacdr} J.~Liu et al. An integrated TCGA pan-cancer clinical data resource to drive high-quality survival outcome analytics. \emph{Cell}, 173(2), 2018.
+\bibitem{liberzon2015hallmark} A.~Liberzon et al. The Molecular Signatures Database hallmark gene set collection. \emph{Cell Systems}, 1(6), 2015.
+\end{thebibliography}
+
+\end{document}
