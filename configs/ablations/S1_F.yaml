@@ -1,0 +1,6 @@
+# S1_F: F on random 5-fold splits (how much random splits overstate F).
+config_id: S1_F
+description: F on random (not hospital-held-out) folds
+model: survpath_ext
+clin_mode: late
+split_dir: splits/5foldcv_random/tcga_{cohort}
