@@ -31,12 +31,24 @@ from survext.data.cohort import default_paths, inner_validation_split, load_coho
 from survext.data.dataset import FoldData, SurvDataset, make_loader  # noqa: E402
 from survext.eval.metrics import evaluate, harrell_cindex, hazards_to_survival  # noqa: E402
 from survext.models.factory import EXT_KEYS, NEEDS_WSI, build_model, forward  # noqa: E402
+from survext.train.pretrain_infonce import build_pool, pretrain  # noqa: E402
 from survext.utils.run import git_info, load_config, run_dir, set_seed, write_record  # noqa: E402
 
 
 # training-only augmentation keys passed to the training dataset (all off by default)
 AUG_KEYS = ("patch_mask_p", "feat_noise_std", "feat_dropout_p", "slide_drop_p",
             "pathway_mask_p", "gene_dropout_p", "rna_noise_std", "mixup_p", "mixup_alpha")
+
+
+def subsample_train(pts, tr_ids: list, frac: float, fold: int) -> list:
+    """E3.5 data efficiency: keep `frac` of the training fold, stratified by death. The
+    subset depends only on the fold, so every model and seed sees the same patients."""
+    rng = np.random.default_rng(10_000 + fold)
+    keep = set()
+    for e in (0.0, 1.0):
+        grp = sorted(c for c in tr_ids if pts.loc[c, "event"] == e)
+        keep |= set(rng.choice(grp, max(1, int(round(frac * len(grp)))), replace=False).tolist())
+    return [c for c in tr_ids if c in keep]
 
 
 def cosine_with_warmup(optimizer, warmup_steps: int, total_steps: int):
@@ -80,6 +92,11 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
         # remaining training patients only, and the test fold is never looked at
         tr_ids = [c for c in tr_ids if c in coh.patients.index]
         tr_ids, val_ids = inner_validation_split(tr_ids, coh.patients["site"], cfg["inner_val_frac"], seed=seed)
+    if cfg["train_frac"] < 1.0 or cfg["pretrain"] != "none":
+        tr_ids = [c for c in tr_ids if c in coh.patients.index]
+    pretrain_ids = list(tr_ids)  # E3 may use every training patient, labelled or not
+    if cfg["train_frac"] < 1.0:
+        tr_ids = subsample_train(coh.patients, tr_ids, cfg["train_frac"], fold)
     fd = FoldData(coh, tr_ids, val_ids + te_ids, cfg["n_bins"], cfg["bin_mode"], cfg["scaling"])
     fd.test_ids = [c for c in fd.test_ids if c not in set(val_ids)]
 
@@ -103,6 +120,13 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
                         composition_file=os.path.join(root, f"datasets_csv/pathway_compositions/{cfg['pathway_set']}_comps.csv"),
                         **{k: cfg[k] for k in EXT_KEYS})
     model.to(device)
+    pre = {}
+    if cfg["pretrain"] == "infonce":
+        slide_x, rna_x = build_pool(cfg, cohort, fd, pretrain_ids, results_root, root)
+        pre = pretrain(model, slide_x, rna_x, fd.pathway_idx, cfg, device)
+        print({"pretrain": {k: round(v, 4) for k, v in pre.items()}}, flush=True)
+    elif cfg["pretrain"] != "none":
+        raise ValueError(f"pretrain {cfg['pretrain']}")
     if cfg["optimizer"] == "radam":
         opt = RAdam(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     elif cfg["optimizer"] == "adamw":
@@ -175,7 +199,7 @@ def run(cfg: dict, cohort: str, fold: int, seed: int, features_dir: str | None,
         torch.save(model.state_dict(), os.path.join(out_dir, "model.pt"))
 
     record = {"config_id": cfg["config_id"], "model": name, "cohort": cohort, "fold": fold, "seed": seed,
-              **metrics, **drop_metrics, "bin_edges": [float(x) for x in fd.bin_edges],
+              **metrics, **drop_metrics, **pre, "bin_edges": [float(x) for x in fd.bin_edges],
               "n_train": len(fd.train_ids), "n_test": len(fd.test_ids), "n_val": len(val_ids),
               "val_cindex_last": log[-1].get("val_cindex"), "val_cindex_best": best["cindex"] if val_ids else None,
               "best_epoch": best["epoch"], "tested_epoch": best["epoch"] if cfg["early_stopping"] else cfg["epochs"] - 1,

@@ -1,0 +1,5 @@
+# E3.5b: R0 trained on 50% of each training fold.
+config_id: E3.5b
+description: SurvPath, 50% of training labels
+model: survpath
+train_frac: 0.5

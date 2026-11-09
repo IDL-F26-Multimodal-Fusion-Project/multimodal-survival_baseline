@@ -59,6 +59,14 @@ DEFAULTS = {
     # A3 within-bin mixup, training only (survext/augment/mixup.py)
     "mixup_p": 0.0,
     "mixup_alpha": 0.4,
+    # E3 contrastive pretraining + data efficiency (survext/train/pretrain_infonce.py)
+    "pretrain": "none",           # none | infonce
+    "pretrain_pool": "all",       # cohort (this fold's training patients) | all (+ every patient of the other cohorts)
+    "pretrain_epochs": 100,
+    "pretrain_batch": 128,
+    "pretrain_lr": 1e-3,
+    "pretrain_temp": 0.1,
+    "train_frac": 1.0,            # labelled share of the training fold (same subset for every model and seed)
 }
 
 
