@@ -99,10 +99,11 @@ def fit_coxnet(X: np.ndarray, y, groups: np.ndarray):
     raise ArithmeticError("Coxnet refit diverged at every alpha")
 
 
-def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, results_root: str) -> dict:
+def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, results_root: str,
+             split_kind: str = "5foldcv") -> dict:
     t0 = time.time()
     pts = coh.patients
-    tr, te = load_split(f"splits/5foldcv/tcga_{cohort}", fold, REPO)
+    tr, te = load_split(f"splits/{split_kind}/tcga_{cohort}", fold, REPO)
     tr = [c for c in tr if c in pts.index]
     te = [c for c in te if c in pts.index]
     X = clinical_matrix(pts, tr) if model_id == "B1" else zscore(X_all, tr)
@@ -123,13 +124,14 @@ def run_fold(model_id: str, cohort: str, coh, X_all: pd.DataFrame, fold: int, re
     S = np.stack([fn(np.clip(t_eval, fn.x[0], fn.x[-1])) for fn in model.predict_survival_function(X.loc[te].values, **pkw)])
     metrics = evaluate(pts.loc[tr, "time"].values, pts.loc[tr, "event"].values,
                        pts.loc[te, "time"].values, pts.loc[te, "event"].values, risk, S, edges)
-    cfg = {"config_id": model_id, "model": "cox_" + ("clinical" if model_id == "B1" else "elasticnet")}
+    cid = model_id if split_kind == "5foldcv" else f"S1_{model_id}"  # S1: random folds
+    cfg = {"config_id": cid, "model": "cox_" + ("clinical" if model_id == "B1" else "elasticnet")}
     d = run_dir(results_root, cfg, cohort, 1, fold)
     pd.DataFrame({"case_id": te, "time": pts.loc[te, "time"].values, "event": pts.loc[te, "event"].values,
                   "risk": risk}).to_csv(os.path.join(d, "predictions.csv"), index=False)
     rec = {**cfg, "cohort": cohort, "fold": fold, "seed": 1, **metrics, "n_train": len(tr), "n_test": len(te),
            "minutes": round((time.time() - t0) / 60, 2), **extra, **git_info(REPO),
-           "config": {**cfg, "split_dir": f"splits/5foldcv/tcga_{cohort}"}}
+           "config": {**cfg, "split_dir": f"splits/{split_kind}/tcga_{cohort}"}}
     write_record(d, rec)
     print({k: rec[k] for k in ("config_id", "cohort", "fold", "cindex", "cindex_ipcw", "ibs")}, flush=True)
     return rec
@@ -141,9 +143,11 @@ def main(argv=None):
     ap.add_argument("--models", nargs="+", default=["B1", "B2", "B2h"], choices=["B1", "B2", "B2h"])
     ap.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     ap.add_argument("--results_root", default=os.environ.get("RESULTS_ROOT", "results"))
+    ap.add_argument("--random_folds", action="store_true", help="S1: random folds; records as S1_<model>")
     a = ap.parse_args(argv)
     os.chdir(REPO)
     coh = load_cohort(a.cohort, REPO)
+    kind = "5foldcv_random" if a.random_folds else "5foldcv"
     for m in a.models:
         X_all = None
         if m == "B2":
@@ -151,7 +155,7 @@ def main(argv=None):
         elif m == "B2h":
             X_all = coh.rna.astype(float)
         for k in a.folds:
-            run_fold(m, a.cohort, coh, X_all, k, a.results_root)
+            run_fold(m, a.cohort, coh, X_all, k, a.results_root, kind)
 
 
 if __name__ == "__main__":
