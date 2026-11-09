@@ -1,0 +1,6 @@
+# A3.1: R0 + within-bin mixup: with p = 0.5 a training patient is mixed with a partner from the
+# same (bin, censorship) class; lambda ~ Beta(0.4, 0.4) folded to >= 0.5 (training only).
+config_id: A3.1
+description: SurvPath + within-bin mixup p=0.5
+model: survpath
+mixup_p: 0.5

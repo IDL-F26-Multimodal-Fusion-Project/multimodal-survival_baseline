@@ -12,6 +12,10 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler, RandomSampler, SequentialSampler
 
+from survext.augment.mixup import draw_lambda, mix_bags
+from survext.augment.rna import augment_genes, mask_pathways
+from survext.augment.wsi import augment_bag, select_slides
+
 from .bins import assign_bins, compute_bin_edges
 from .cohort import Cohort
 from .scaling import RNAScaler
@@ -52,17 +56,23 @@ class SurvDataset(Dataset):
 
     def __init__(self, fold: FoldData, ids: list, features_dir: str | None, train: bool,
                  n_patches: int = 4096, need_wsi: bool = True, pad_to_n_patches: bool = True,
-                 feature_cache: dict | None = None):
+                 feature_cache: dict | None = None, clin_shuffle_seed: int | None = None,
+                 aug: dict | None = None):
         self.fold, self.ids, self.features_dir = fold, list(ids), features_dir
         self.train, self.n_patches, self.need_wsi = train, n_patches, need_wsi
         self.pad = pad_to_n_patches
         self.cache = feature_cache  # optional dict case_id -> tensor (tests, small runs)
+        self.aug = dict(aug or {}) if train else {}  # augmentations never touch test patients
         pts = fold.cohort.patients.loc[self.ids]
         self.time = pts["time"].values.astype(np.float32)
         self.censor = pts["censor"].values.astype(np.float32)
         self.bin = fold.bins.loc[self.ids].values.astype(np.int64)
         self.rna = torch.from_numpy(fold.rna_scaled.loc[self.ids].values.astype(np.float32))
         self.clin = pts[["age", "is_female", "stage", "grade"]].copy()
+        if clin_shuffle_seed is not None:
+            # E1.5 control: each patient gets another patient's clinical values (same split)
+            perm = np.random.default_rng(clin_shuffle_seed).permutation(len(self.clin))
+            self.clin = pd.DataFrame(self.clin.values[perm], index=self.clin.index, columns=self.clin.columns)
 
     def __len__(self):
         return len(self.ids)
@@ -78,8 +88,11 @@ class SurvDataset(Dataset):
         if self.cache is not None and cid in self.cache:
             feats = self.cache[cid]
         else:
+            slides = self.fold.cohort.slides[cid]
+            if self.train:
+                slides = select_slides(slides, self.aug.get("slide_drop_p", 0.0))
             parts = [torch.load(os.path.join(self.features_dir, f"{s}.pt"), map_location="cpu")
-                     for s in self.fold.cohort.slides[cid]]
+                     for s in slides]
             feats = torch.cat(parts, dim=0)
         feats = feats.float()
         if not self.train:
@@ -92,22 +105,43 @@ class SurvDataset(Dataset):
         if self.pad and k < self.n_patches:
             # main.py zero-pads small slides to n_patches and does not mask the padding
             feats = torch.cat([feats, torch.zeros(self.n_patches - k, feats.shape[1])], dim=0)
-        return feats
+        return augment_bag(feats, self.aug.get("patch_mask_p", 0.0), self.aug.get("feat_noise_std", 0.0),
+                           self.aug.get("feat_dropout_p", 0.0))
+
+    def _partner(self, i):
+        """A3: another training patient from the same (bin, censorship) class, or None."""
+        if not self.train or self.aug.get("mixup_p", 0.0) <= 0 or np.random.random() >= self.aug["mixup_p"]:
+            return None
+        cls = self.bin * 2 + self.censor.astype(np.int64)
+        same = np.flatnonzero(cls == cls[i])
+        same = same[same != i]
+        return int(np.random.choice(same)) if len(same) else None
+
+    def _genes(self, i):
+        return augment_genes(self.rna[i], self.aug.get("gene_dropout_p", 0.0), self.aug.get("rna_noise_std", 0.0))
 
     def __getitem__(self, i):
         cid = self.ids[i]
-        x = self.rna[i]
+        x, t = self._genes(i), float(self.time[i])
+        j = self._partner(i)
+        lam = draw_lambda(self.aug.get("mixup_alpha", 0.4)) if j is not None else 1.0
+        if j is not None:
+            x = lam * x + (1.0 - lam) * self._genes(j)
+            t = lam * t + (1.0 - lam) * float(self.time[j])
+        pathways = mask_pathways([x[torch.from_numpy(ix)] for ix in self.fold.pathway_idx],
+                                 self.aug.get("pathway_mask_p", 0.0))
         item = {
             "case_id": cid,
             "rna": x,                                                     # all genes (SNN)
-            "pathways": [x[torch.from_numpy(ix)] for ix in self.fold.pathway_idx],  # SurvPath
-            "bin": torch.tensor(self.bin[i]),
-            "time": torch.tensor(self.time[i]),
+            "pathways": pathways,                                         # SurvPath
+            "bin": torch.tensor(self.bin[i]),                             # same class as the partner
+            "time": torch.tensor(t, dtype=torch.float32),
             "censor": torch.tensor(self.censor[i]),
             "clinical": {k: float(v) for k, v in self.clin.iloc[i].items()},
         }
         if self.need_wsi:
-            item["wsi"] = self._load_wsi(cid)
+            wsi = self._load_wsi(cid)
+            item["wsi"] = mix_bags(wsi, self._load_wsi(self.ids[j]), lam) if j is not None else wsi
         return item
 
 

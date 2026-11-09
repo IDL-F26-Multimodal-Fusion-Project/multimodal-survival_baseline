@@ -1,0 +1,5 @@
+# D4a: SurvPath with 2 attention heads (same total width: 2 x 64).
+config_id: D4a
+description: SurvPath, 2 attention heads
+model: survpath_ext
+attn_heads: 2

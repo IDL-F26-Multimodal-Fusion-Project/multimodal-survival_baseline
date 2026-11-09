@@ -1,0 +1,5 @@
+# A1.3: R0 + feature noise: Gaussian, 0.1 x each feature's spread in the bag (training only).
+config_id: A1.3
+description: SurvPath + feature noise 0.1 sd
+model: survpath
+feat_noise_std: 0.1

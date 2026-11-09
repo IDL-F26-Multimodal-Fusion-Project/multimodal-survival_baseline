@@ -1,0 +1,5 @@
+# D2: R0 with the 331-pathway 'combine' set (281 Reactome + 50 Hallmark) instead of 50 Hallmarks.
+config_id: D2
+description: SurvPath with 331 combine pathways
+model: survpath
+pathway_set: combine

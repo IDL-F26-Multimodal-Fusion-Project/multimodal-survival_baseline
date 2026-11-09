@@ -1,0 +1,7 @@
+# A4.1: R0 on UNI features of Macenko stain-normalised tiles (same tiles; per-slide fit to the standard
+# reference stain; wsi_pipeline/tile_embed/stain.py). Features: $SCRATCH/indl_project/features/uni_macenko/pt_files
+# (pass --features_dir; CPTAC: $SCRATCH/indl_project/cptac_features/uni_macenko/pt_files).
+config_id: A4.1
+description: SurvPath on Macenko-normalised UNI features
+model: survpath
+encoder: uni_macenko

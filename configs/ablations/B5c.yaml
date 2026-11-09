@@ -1,0 +1,6 @@
+# B5c: B4 (ABMIL) on CTransPath tile features instead of UNI.
+config_id: B5c
+description: ABMIL on CTransPath features
+model: abmil
+encoder: ctranspath
+wsi_dim: 768

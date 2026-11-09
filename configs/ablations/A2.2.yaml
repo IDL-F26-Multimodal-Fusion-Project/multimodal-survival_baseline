@@ -1,0 +1,5 @@
+# A2.2: R0 + gene dropout: each gene zeroed with p = 0.1 (training only).
+config_id: A2.2
+description: SurvPath + gene dropout p=0.1
+model: survpath
+gene_dropout_p: 0.1

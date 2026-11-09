@@ -1,0 +1,5 @@
+# S1: B4 (ABMIL, slides only) on random 5-fold splits instead of hospital-held-out folds.
+config_id: S1_B4
+description: ABMIL on random (not hospital-held-out) folds
+model: abmil
+split_dir: splits/5foldcv_random/tcga_{cohort}

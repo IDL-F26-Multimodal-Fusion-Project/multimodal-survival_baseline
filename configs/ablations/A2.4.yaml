@@ -1,0 +1,5 @@
+# A2.4: R0 with within-patient rank scaling of genes (fit-free; needed for the CPTAC transfer).
+config_id: A2.4
+description: SurvPath, rank-scaled RNA
+model: survpath
+scaling: rank

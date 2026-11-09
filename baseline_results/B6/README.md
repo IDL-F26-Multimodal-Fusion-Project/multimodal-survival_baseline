@@ -86,3 +86,9 @@ How to read this:
    `inner_validation_split`, never the test fold.
 2. Test folds differ a lot. KIRC fold 0 has 70 deaths in 105 patients and fold 4 has 17 in 122;
    UCEC has only 16 or 17 deaths per fold. Differences on these folds are noisy.
+
+## Final numbers (added 2026-11-08)
+`results.md` (generated from `../final/`) now holds this baseline's final CV results, its random-fold
+version (S1), the paired-bootstrap comparisons and the CPTAC external test. The diagnosis of why
+SurvPath does not beat the SNN is in `../../docs/findings.md` (section 3).
+`late_fusion_b3_b4.csv`: the rank-average of B3 and B4 predictions per fold and seed (slides add at most +0.007 over B3).

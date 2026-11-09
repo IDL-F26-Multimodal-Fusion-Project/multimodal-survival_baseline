@@ -37,6 +37,39 @@ DEFAULTS = {
     "alpha_surv": 0.5,
     "num_workers": 4,
     "save_checkpoint": False,
+    "inner_val_frac": 0.0,        # > 0: hold whole hospitals out of the training fold as an inner validation set
+    "early_stopping": False,      # True: test with the epoch that scored best on the inner validation set
+    # E1 clinical data (model: survpath_ext)
+    "clin_mode": "none",          # none | tokens (join the pathway group in attention) | late (concat at the head)
+    "clin_vars": ["age", "stage", "grade"],
+    "clin_mask_p": 0.0,           # training: replace each variable by "unknown" with this probability
+    "clin_shuffle": False,        # E1.5 control: permute clinical rows across patients (train and test separately)
+    # E2 modality dropout (model: survpath_ext)
+    "mod_drop_p": 0.0,            # training: drop the slide with p, the RNA with another p (never both)
+    "mod_drop_fill": "token",     # token (learned missing tokens) | zero
+    "single_branch": None,        # D3: rna | wsi = train and test on that branch only
+    "attn_heads": 1,              # D4a: attention heads (total width unchanged)
+    "attn_blocks": 1,             # D4b: attention + feed-forward blocks
+    # A1 slide augmentations, training only (survext/augment/wsi.py)
+    "patch_mask_p": 0.0,
+    "feat_noise_std": 0.0,
+    "feat_dropout_p": 0.0,
+    "slide_drop_p": 0.0,
+    # A2 RNA augmentations, training only (survext/augment/rna.py)
+    "pathway_mask_p": 0.0,
+    "gene_dropout_p": 0.0,
+    "rna_noise_std": 0.0,
+    # A3 within-bin mixup, training only (survext/augment/mixup.py)
+    "mixup_p": 0.0,
+    "mixup_alpha": 0.4,
+    # E3 contrastive pretraining + data efficiency (survext/train/pretrain_infonce.py)
+    "pretrain": "none",           # none | infonce
+    "pretrain_pool": "all",       # cohort (this fold's training patients) | all (+ every patient of the other cohorts)
+    "pretrain_epochs": 100,
+    "pretrain_batch": 128,
+    "pretrain_lr": 1e-3,
+    "pretrain_temp": 0.1,
+    "train_frac": 1.0,            # labelled share of the training fold (same subset for every model and seed)
 }
 
 
@@ -74,7 +107,8 @@ def git_info(root: str = ".") -> dict:
 
 
 def run_dir(results_root: str, cfg: dict, cohort: str, seed: int, fold: int) -> str:
-    d = os.path.join(results_root, "survext", cfg["config_id"], cohort, f"seed{seed}", f"fold{fold}")
+    d = os.path.join(results_root, "survext", cfg["config_id"], cohort, f"seed{seed}",
+                     "foldall" if fold < 0 else f"fold{fold}")
     os.makedirs(d, exist_ok=True)
     return d
 

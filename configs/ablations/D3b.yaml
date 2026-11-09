@@ -1,0 +1,5 @@
+# D3b: SurvPath's slide branch alone (RNA always removed). Compare with B4 (ABMIL).
+config_id: D3b
+description: SurvPath slide branch only
+model: survpath_ext
+single_branch: wsi

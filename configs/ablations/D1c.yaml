@@ -1,0 +1,7 @@
+# D1c: R0 (SurvPath) on CTransPath tile features (the SurvPath paper's encoder; 768-d) instead of UNI.
+# Features: $SCRATCH/indl_project/features/ctranspath/pt_files (pass --features_dir).
+config_id: D1c
+description: SurvPath on CTransPath features
+model: survpath
+encoder: ctranspath
+wsi_dim: 768

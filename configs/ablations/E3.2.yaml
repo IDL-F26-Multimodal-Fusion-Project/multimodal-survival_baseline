@@ -1,0 +1,6 @@
+# E3.2: E3.1 with the pretraining pool limited to this cohort's training fold.
+config_id: E3.2
+description: SurvPath + contrastive pretraining (pool = this fold only)
+model: survpath
+pretrain: infonce
+pretrain_pool: cohort

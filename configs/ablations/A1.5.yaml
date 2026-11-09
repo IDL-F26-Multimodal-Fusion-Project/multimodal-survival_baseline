@@ -1,0 +1,5 @@
+# A1.5: R0 + element-wise feature dropout p = 0.1 (training only).
+config_id: A1.5
+description: SurvPath + feature dropout p=0.1
+model: survpath
+feat_dropout_p: 0.1
