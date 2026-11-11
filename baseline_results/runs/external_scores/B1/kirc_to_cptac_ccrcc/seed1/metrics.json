@@ -1,0 +1,19 @@
+{
+  "config_id": "B1",
+  "model": "cox",
+  "tcga": "kirc",
+  "seed": 1,
+  "config": {
+    "config_id": "B1"
+  },
+  "n": 200,
+  "n_events": 32,
+  "cindex": 0.741356901481674,
+  "cindex_ipcw": 0.741105488050245,
+  "ibs": 0.06020217765816584,
+  "cindex_ci_low": 0.6328236772708097,
+  "cindex_ci_high": 0.8410308208660116,
+  "n_cptac": 200,
+  "n_cptac_events": 32,
+  "finished_utc": "2026-11-08T00:33:10+00:00"
+}

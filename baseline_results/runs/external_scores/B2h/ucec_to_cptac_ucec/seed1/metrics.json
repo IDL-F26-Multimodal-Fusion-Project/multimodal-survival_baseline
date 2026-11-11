@@ -1,0 +1,19 @@
+{
+  "config_id": "B2h",
+  "model": "cox",
+  "tcga": "ucec",
+  "seed": 1,
+  "config": {
+    "config_id": "B2h"
+  },
+  "n": 227,
+  "n_events": 34,
+  "cindex": 0.615433004822814,
+  "cindex_ipcw": 0.6290744663638066,
+  "ibs": 0.08016897811393259,
+  "cindex_ci_low": 0.4948269204068173,
+  "cindex_ci_high": 0.730852685573918,
+  "n_cptac": 227,
+  "n_cptac_events": 34,
+  "finished_utc": "2026-11-08T00:33:23+00:00"
+}

@@ -1,0 +1,19 @@
+{
+  "config_id": "B2h",
+  "model": "cox",
+  "tcga": "kirc",
+  "seed": 1,
+  "config": {
+    "config_id": "B2h"
+  },
+  "n": 200,
+  "n_events": 32,
+  "cindex": 0.6716922277099038,
+  "cindex_ipcw": 0.6511619548660502,
+  "ibs": 0.06161363900423056,
+  "cindex_ci_low": 0.5686511839605891,
+  "cindex_ci_high": 0.7663007939979479,
+  "n_cptac": 200,
+  "n_cptac_events": 32,
+  "finished_utc": "2026-11-08T00:33:22+00:00"
+}

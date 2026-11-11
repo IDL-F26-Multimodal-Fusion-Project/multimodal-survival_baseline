@@ -1,0 +1,35 @@
+{
+  "config_id": "B1",
+  "model": "cox_clinical",
+  "cohort": "kirc",
+  "fold": 2,
+  "seed": 1,
+  "n": 69,
+  "n_events": 26,
+  "cindex": 0.7518427518427518,
+  "cindex_ipcw": 0.777566320726256,
+  "ibs": 0.23022375096193612,
+  "n_train": 439,
+  "n_test": 69,
+  "minutes": 0.0,
+  "n_features": 9,
+  "features": [
+    "age",
+    "stage_1",
+    "stage_2",
+    "stage_3",
+    "stage_4",
+    "grade_1",
+    "grade_2",
+    "grade_3",
+    "grade_4"
+  ],
+  "git_commit": "b3cdc88",
+  "git_dirty": false,
+  "config": {
+    "config_id": "B1",
+    "model": "cox_clinical",
+    "split_dir": "splits/5foldcv/tcga_kirc"
+  },
+  "finished_utc": "2026-11-07T23:45:22+00:00"
+}

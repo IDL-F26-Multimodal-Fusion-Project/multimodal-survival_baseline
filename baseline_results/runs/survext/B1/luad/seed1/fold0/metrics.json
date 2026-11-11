@@ -1,0 +1,31 @@
+{
+  "config_id": "B1",
+  "model": "cox_clinical",
+  "cohort": "luad",
+  "fold": 0,
+  "seed": 1,
+  "n": 123,
+  "n_events": 32,
+  "cindex": 0.6894341290893015,
+  "cindex_ipcw": 0.7116847040809869,
+  "ibs": 0.10593677620290019,
+  "n_train": 329,
+  "n_test": 123,
+  "minutes": 0.0,
+  "n_features": 5,
+  "features": [
+    "age",
+    "stage_1",
+    "stage_2",
+    "stage_3",
+    "stage_4"
+  ],
+  "git_commit": "b3cdc88",
+  "git_dirty": false,
+  "config": {
+    "config_id": "B1",
+    "model": "cox_clinical",
+    "split_dir": "splits/5foldcv/tcga_luad"
+  },
+  "finished_utc": "2026-11-07T23:45:11+00:00"
+}

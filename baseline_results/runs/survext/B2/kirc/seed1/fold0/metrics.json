@@ -1,0 +1,27 @@
+{
+  "config_id": "B2",
+  "model": "cox_elasticnet",
+  "cohort": "kirc",
+  "fold": 0,
+  "seed": 1,
+  "n": 105,
+  "n_events": 70,
+  "cindex": 0.6005154639175257,
+  "cindex_ipcw": 0.5988926899520637,
+  "ibs": 0.3623112303978635,
+  "n_train": 403,
+  "n_test": 105,
+  "minutes": 0.58,
+  "n_features": 19507,
+  "n_nonzero": 392,
+  "l1_ratio": 0.5,
+  "alpha": 0.008900584475666646,
+  "git_commit": "b3cdc88",
+  "git_dirty": false,
+  "config": {
+    "config_id": "B2",
+    "model": "cox_elasticnet",
+    "split_dir": "splits/5foldcv/tcga_kirc"
+  },
+  "finished_utc": "2026-11-07T23:46:01+00:00"
+}

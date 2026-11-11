@@ -1,0 +1,27 @@
+{
+  "config_id": "B2h",
+  "model": "cox_elasticnet",
+  "cohort": "ucec",
+  "fold": 2,
+  "seed": 1,
+  "n": 116,
+  "n_events": 16,
+  "cindex": 0.6270125223613596,
+  "cindex_ipcw": 0.6523022236896391,
+  "ibs": 0.08700662261396085,
+  "n_train": 385,
+  "n_test": 116,
+  "minutes": 0.14,
+  "n_features": 4237,
+  "n_nonzero": 42,
+  "l1_ratio": 0.1,
+  "alpha": 0.5727051318229983,
+  "git_commit": "b3cdc88",
+  "git_dirty": false,
+  "config": {
+    "config_id": "B2h",
+    "model": "cox_elasticnet",
+    "split_dir": "splits/5foldcv/tcga_ucec"
+  },
+  "finished_utc": "2026-11-07T23:48:30+00:00"
+}
