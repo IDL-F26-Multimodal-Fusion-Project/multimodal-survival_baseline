@@ -1,0 +1,19 @@
+{
+  "config_id": "B2h",
+  "model": "cox",
+  "tcga": "luad",
+  "seed": 1,
+  "config": {
+    "config_id": "B2h"
+  },
+  "n": 205,
+  "n_events": 55,
+  "cindex": 0.6419942147354092,
+  "cindex_ipcw": 0.6138512629194732,
+  "ibs": 0.12186140841909777,
+  "cindex_ci_low": 0.5643624817376972,
+  "cindex_ci_high": 0.7216406904900319,
+  "n_cptac": 205,
+  "n_cptac_events": 55,
+  "finished_utc": "2026-11-08T00:33:26+00:00"
+}

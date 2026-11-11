@@ -1,0 +1,27 @@
+{
+  "config_id": "S1_B2",
+  "model": "cox_elasticnet",
+  "cohort": "luad",
+  "fold": 4,
+  "seed": 1,
+  "n": 91,
+  "n_events": 33,
+  "cindex": 0.6499057196731616,
+  "cindex_ipcw": 0.6496051592626582,
+  "ibs": 0.1409390638221569,
+  "n_train": 361,
+  "n_test": 91,
+  "minutes": 0.79,
+  "n_features": 19473,
+  "n_nonzero": 3,
+  "l1_ratio": 0.9,
+  "alpha": 0.15973840153142924,
+  "git_commit": "ca34d65",
+  "git_dirty": false,
+  "config": {
+    "config_id": "S1_B2",
+    "model": "cox_elasticnet",
+    "split_dir": "splits/5foldcv_random/tcga_luad"
+  },
+  "finished_utc": "2026-11-08T09:00:12+00:00"
+}

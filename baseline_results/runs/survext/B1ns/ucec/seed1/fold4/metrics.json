@@ -1,0 +1,29 @@
+{
+  "config_id": "B1ns",
+  "model": "cox_clinical",
+  "cohort": "ucec",
+  "fold": 4,
+  "seed": 1,
+  "n": 113,
+  "n_events": 16,
+  "cindex": 0.6981833195706028,
+  "cindex_ipcw": 0.5895116182236243,
+  "ibs": 0.07702542417765389,
+  "n_train": 388,
+  "n_test": 113,
+  "minutes": 0.0,
+  "n_features": 3,
+  "features": [
+    "age",
+    "grade_1",
+    "grade_2"
+  ],
+  "git_commit": "e38d6cf",
+  "git_dirty": false,
+  "config": {
+    "config_id": "B1ns",
+    "model": "cox_clinical",
+    "split_dir": "splits/5foldcv/tcga_ucec"
+  },
+  "finished_utc": "2026-11-08T23:11:16+00:00"
+}
