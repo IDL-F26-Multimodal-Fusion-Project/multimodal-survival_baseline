@@ -1,0 +1,69 @@
+ID,What,Model,Slides,RNA,Age,Stage,Grade,Slide encoder,Slide input,RNA input,Slide–RNA fusion,Clinical fusion,Loss,Regularisation / training,Split,CPTAC,LUAD,KIRC,UCEC
+A1.1,"SurvPath, 1024 patches per epoch",SurvPath,✓,✓,·,·,·,UNI,1024 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,·,0.548,,
+A1.2,SurvPath + patch masking p=0.25,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",patch mask 0.25,hospital,·,0.558,,
+A1.3,SurvPath + feature noise 0.1 sd,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",feat noise 0.1,hospital,·,0.563,,
+A1.4,SurvPath + slide drop p=0.5,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",slide drop 0.5,hospital,·,0.576,,
+A1.5,SurvPath + feature dropout p=0.1,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",feat dropout 0.1,hospital,·,0.561,,
+A2.1,SurvPath + pathway masking p=0.1,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",pathway mask 0.1,hospital,·,0.557,,
+A2.2,SurvPath + gene dropout p=0.1,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",gene dropout 0.1,hospital,·,0.561,,
+A2.3,SurvPath + RNA noise sd=0.05,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",RNA noise 0.05,hospital,·,0.549,,
+A2.4,"SurvPath, rank-scaled RNA",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,"50 Hallmark tokens, rank scaling",co-attention,none,"NLL a=0.5, 4 bins",—,hospital,·,0.571,,
+A2.5,"SurvPath, per-gene z-scored RNA",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,"50 Hallmark tokens, zscore_gene scaling",co-attention,none,"NLL a=0.5, 4 bins",—,hospital,·,0.585,,
+A3.1,SurvPath + within-bin mixup p=0.5,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",mixup 0.5,hospital,·,0.561,,
+A4.1,SurvPath on Macenko-normalised UNI features,SurvPath,✓,✓,·,·,·,UNI + Macenko,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.510,0.617,0.561
+A4.2,F on Macenko-normalised UNI features,SurvPath-ext,✓,✓,✓,✓,✓,UNI + Macenko,4096 tiles,50 Hallmark tokens,co-attention,late,"NLL a=0.5, 4 bins",—,hospital,✓,0.579,0.684,0.651
+B3,"SNN on RNA only (all Hallmark genes, one vector)",SNN,·,✓,·,·,·,,,"4,241 genes (1 vector)",—,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.617,0.657,0.590
+B4,ABMIL on slides only (UNI),ABMIL,✓,·,·,·,·,UNI,4096 tiles,,—,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.546,0.621,0.547
+B5,"ABMIL on ResNet-50 (ImageNet) features, LUAD",ABMIL,✓,·,·,·,·,ResNet-50,4096 tiles,,—,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.542,,
+B5c,ABMIL on CTransPath features,ABMIL,✓,·,·,·,·,CTransPath,4096 tiles,,—,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.541,0.635,0.575
+D1,SurvPath on ResNet-50 features,SurvPath,✓,✓,·,·,·,ResNet-50,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.569,,
+D1c,SurvPath on CTransPath features,SurvPath,✓,✓,·,·,·,CTransPath,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.537,0.618,0.604
+D2,SurvPath with 331 combine pathways,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,331 pathway tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,·,0.546,,
+D3a,SurvPath RNA branch only,SurvPath-ext,·,✓,·,·,·,,,50 Hallmark tokens,single branch (RNA),none,"NLL a=0.5, 4 bins",—,hospital,·,0.637,,
+D3b,SurvPath slide branch only,SurvPath-ext,✓,·,·,·,·,UNI,4096 tiles,,single branch (slide),none,"NLL a=0.5, 4 bins",—,hospital,·,0.570,,
+D4a,"SurvPath, 2 attention heads",SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention (2 heads),none,"NLL a=0.5, 4 bins",—,hospital,·,0.569,,
+D4b,"SurvPath, 2 attention blocks",SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention (2 blocks),none,"NLL a=0.5, 4 bins",—,hospital,·,0.588,,
+D5a,"SurvPath, NLL alpha 0",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.0, 4 bins",—,hospital,·,0.548,,
+D5b,"SurvPath, NLL alpha 0.9",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.9, 4 bins",—,hospital,·,0.577,,
+D6,"SurvPath, 8 bins",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 8 bins",—,hospital,·,0.564,,
+D_ES,R0 with early stopping on a hospital-held-out inner validation set (20%),SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",20% inner val + early stop,hospital,·,0.554,,
+D_IV,"R0 trained without an inner-validation 20% of hospitals, last epoch tested",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",20% inner val,hospital,·,0.550,,
+E1.0,survpath_ext with no extensions (equivalence check against R0),SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,·,,,
+E1.1,SurvPath + clinical tokens in attention,SurvPath-ext,✓,✓,✓,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,tokens,"NLL a=0.5, 4 bins",—,hospital,·,0.553,,
+E1.2,SurvPath + clinical late fusion,SurvPath-ext,✓,✓,✓,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,late,"NLL a=0.5, 4 bins",—,hospital,·,0.596,,
+E1.3,SurvPath + clinical tokens with training-time masking p=0.3,SurvPath-ext,✓,✓,✓,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,"tokens, mask p=0.3","NLL a=0.5, 4 bins",—,hospital,·,0.564,,
+E1.4a,SurvPath + clinical tokens without age,SurvPath-ext,✓,✓,·,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,tokens,"NLL a=0.5, 4 bins",—,hospital,·,0.578,,
+E1.4b,SurvPath + clinical tokens without stage,SurvPath-ext,✓,✓,✓,·,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,tokens,"NLL a=0.5, 4 bins",—,hospital,·,0.547,,
+E1.4c,SurvPath + clinical tokens without grade,SurvPath-ext,✓,✓,✓,✓,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,tokens,"NLL a=0.5, 4 bins",—,hospital,·,,,
+E1.5,SurvPath + shuffled clinical tokens (control),SurvPath-ext,✓,✓,✓,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,"tokens, shuffled","NLL a=0.5, 4 bins",—,hospital,·,0.548,,
+E2.1,SurvPath + modality dropout p=0.1 (learned missing tokens),SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",modality dropout 0.1,hospital,·,0.566,,
+E2.2,SurvPath + modality dropout p=0.2 (learned missing tokens),SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",modality dropout 0.2,hospital,·,0.552,,
+E2.3,SurvPath + modality dropout p=0.3 (learned missing tokens),SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",modality dropout 0.3,hospital,·,0.551,,
+E2.4,"SurvPath + modality dropout p=0.2, zero fill",SurvPath-ext,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",modality dropout 0.2 (zero fill),hospital,·,0.566,,
+E3.1,SurvPath + contrastive pretraining (pool = fold + other cohorts),SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",InfoNCE pretrain,hospital,·,0.573,,
+E3.2,SurvPath + contrastive pretraining (pool = this fold only),SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",InfoNCE pretrain (fold only),hospital,·,0.568,,
+E3.5a,"SurvPath, 25% of training labels",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",25% labels,hospital,·,0.551,,
+E3.5b,"SurvPath, 50% of training labels",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",50% labels,hospital,·,0.529,,
+E3.5c,"SurvPath + pretraining, 25% of training labels",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",InfoNCE pretrain; 25% labels,hospital,·,0.557,,
+E3.5d,"SurvPath + pretraining, 50% of training labels",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",InfoNCE pretrain; 50% labels,hospital,·,0.532,,
+F,Final model: R0 + E1.2,SurvPath-ext,✓,✓,✓,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,late,"NLL a=0.5, 4 bins",—,hospital,✓,0.596,0.678,0.672
+Fc,F on CTransPath features,SurvPath-ext,✓,✓,✓,✓,✓,CTransPath,4096 tiles,50 Hallmark tokens,co-attention,late,"NLL a=0.5, 4 bins",—,hospital,✓,0.613,0.706,0.709
+R0,"SurvPath, UNI, 50 Hallmarks, per-fold bins, same recipe as our main.py LUAD runs",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,✓,0.574,0.601,0.556
+S1_B3,SNN on random (not hospital-held-out) folds,SNN,·,✓,·,·,·,,,"4,241 genes (1 vector)",—,none,"NLL a=0.5, 4 bins",—,random,·,0.573,0.699,0.576
+S1_B4,ABMIL on random (not hospital-held-out) folds,ABMIL,✓,·,·,·,·,UNI,4096 tiles,,—,none,"NLL a=0.5, 4 bins",—,random,·,0.560,0.661,0.597
+S1_F,F on random (not hospital-held-out) folds,SurvPath-ext,✓,✓,✓,✓,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,late,"NLL a=0.5, 4 bins",—,random,·,0.615,0.726,0.692
+S1_R0,"SurvPath on random (not hospital-held-out) folds, to measure how much random splits overstate c-index",SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,random,·,0.548,0.626,0.564
+S2_global_bins,R0 with bin edges from the whole cohort (old main.py behaviour) - size of the leakage,SurvPath,✓,✓,·,·,·,UNI,4096 tiles,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins, global bins",—,hospital,·,0.555,,
+F-ns,"F without stage (age, grade)",SurvPath-ext,✓,✓,✓,·,✓,UNI,4096 tiles,50 Hallmark tokens,co-attention,late,"NLL a=0.5, 4 bins",—,hospital,·,0.585,0.613,0.595
+X2.1,"SurvPath on 16 prototype tokens, NLL",SurvPath,✓,✓,·,·,·,UNI,16 prototypes,50 Hallmark tokens,co-attention,none,"NLL a=0.5, 4 bins",—,hospital,·,0.551,0.598,0.567
+X2.2,"SurvPath on 16 prototype tokens, Cox loss batch 64",SurvPath,✓,✓,·,·,·,UNI,16 prototypes,50 Hallmark tokens,co-attention,none,"Cox, batch 64",—,hospital,✓,0.601,0.685,0.650
+X2.3-ns,"F on 16 prototype tokens, Cox loss, without stage",SurvPath-ext,✓,✓,✓,·,✓,UNI,16 prototypes,50 Hallmark tokens,co-attention,late,"Cox, batch 64",—,hospital,·,0.612,0.712,0.671
+X2.3,"F on 16 prototype tokens, Cox loss batch 64",SurvPath-ext,✓,✓,✓,✓,✓,UNI,16 prototypes,50 Hallmark tokens,co-attention,late,"Cox, batch 64",—,hospital,✓,0.624,0.732,0.716
+X2.4,"ABMIL on 16 prototype tokens, Cox loss batch 64",ABMIL,✓,·,·,·,·,UNI,16 prototypes,,—,none,"Cox, batch 64",—,hospital,✓,0.557,0.667,0.627
+B1,Clinical Cox (CoxPH),Cox,·,·,✓,✓,✓,,,,—,linear (Cox),Cox (penalised),—,hospital,✓,0.658,0.724,0.768
+B1ns,Clinical Cox without stage,Cox,·,·,✓,·,✓,,,,—,linear (Cox),Cox (penalised),—,hospital,·,0.529,0.655,0.665
+B2,Elastic-net Cox on all genes,Cox,·,✓,·,·,·,,,all genes (z-scored),—,none,Cox (penalised),—,hospital,·,0.638,0.622,0.638
+B2h,"Elastic-net Cox on the 4,241 Hallmark genes",Cox,·,✓,·,·,·,,,"4,241 Hallmark genes",—,none,Cox (penalised),—,hospital,✓,0.644,0.659,0.651
+S1_B1,"Clinical Cox (CoxPH), random folds",Cox,·,·,✓,✓,✓,,,,—,linear (Cox),Cox (penalised),—,random,·,0.667,0.752,0.763
+S1_B2,"Elastic-net Cox on all genes, random folds",Cox,·,✓,·,·,·,,,all genes (z-scored),—,none,Cox (penalised),—,random,·,0.653,0.702,0.646
+S1_B2h,"Elastic-net Cox on the 4,241 Hallmark genes, random folds",Cox,·,✓,·,·,·,,,"4,241 Hallmark genes",—,none,Cox (penalised),—,random,·,0.617,0.707,0.672
