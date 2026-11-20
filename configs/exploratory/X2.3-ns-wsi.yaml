@@ -1,0 +1,9 @@
+# X2.3-ns-wsi (exploratory): ClinFuse (X2.3-ns) trained and tested without the RNA (slide + age, grade).
+config_id: X2.3-ns-wsi
+description: X2.3-ns with the RNA branch removed (slide prototypes + clinical late fusion)
+model: survpath_ext
+clin_mode: late
+clin_vars: [age, grade]
+pad_to_n_patches: false
+loss: cox
+single_branch: wsi

@@ -1,0 +1,9 @@
+# X2.3-ns-rna (exploratory): ClinFuse (X2.3-ns) trained and tested without the slide (RNA + age, grade).
+config_id: X2.3-ns-rna
+description: X2.3-ns with the slide branch removed (RNA + clinical late fusion)
+model: survpath_ext
+clin_mode: late
+clin_vars: [age, grade]
+pad_to_n_patches: false
+loss: cox
+single_branch: rna
