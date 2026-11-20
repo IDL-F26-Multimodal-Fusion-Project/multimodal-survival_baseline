@@ -7,7 +7,7 @@
 Deep models: survext.train.train_survival.run(fold=-1) trains on all TCGA patients (same
 recipe, epochs and seed as the CV runs) and saves model.pt + fold_state.pt (RNA scaler,
 bin edges); this module then builds the CPTAC cohort in exactly the TCGA form and scores it.
-Cox models (B1, B2h) are refit on all TCGA patients with the same feature rules.
+Cox models (B1, B1ns, B2h) are refit on all TCGA patients with the same feature rules.
 
 CPTAC cohort (scripts/cptac/build_rna_matrix.py, make_slide_list.py, manifests/cptac):
   patients with valid survival (os_days >= 0), RNA and at least one embedded tumour slide;
@@ -154,11 +154,11 @@ def run_cox(model_id: str, tcga: str, results_root: str):
     coh = load_cptac(tcga, tcga_coh, None)
     tp, cp = tcga_coh.patients, coh.patients
     tr = list(tp.index)
-    if model_id == "B1":
+    if model_id in ("B1", "B1ns"):
         both = pd.concat([tp[["age", "stage", "grade"]], cp[["age", "stage", "grade"]]])
         if tcga == "luad":
             both["grade"] = 4
-        X = clinical_matrix(both, tr)
+        X = clinical_matrix(both, tr) if model_id == "B1" else clinical_matrix(both, tr, ("age", "grade"))
     elif model_id == "B2h":
         X = zscore(pd.concat([tcga_coh.rna, coh.rna]).astype(float), tr)  # z-scored with TCGA statistics
     else:
@@ -166,7 +166,7 @@ def run_cox(model_id: str, tcga: str, results_root: str):
     y = Surv.from_arrays(event=tp["event"].astype(bool).values, time=tp["time"].values)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        if model_id == "B1":
+        if model_id in ("B1", "B1ns"):
             model, pkw = CoxPHSurvivalAnalysis(alpha=0.01).fit(X.loc[tr].values, y), {}
         else:
             model, alpha = fit_coxnet(X.loc[tr].values, y, tp["site"].values)
@@ -185,7 +185,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tcga", required=True, choices=list(CPTAC_FOR))
     ap.add_argument("--configs", nargs="*", default=[])
-    ap.add_argument("--cox", nargs="*", default=[], choices=["B1", "B2h"])
+    ap.add_argument("--cox", nargs="*", default=[], choices=["B1", "B1ns", "B2h"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[1, 2, 3])
     ap.add_argument("--tcga_features", default=None, help="default: $FEATURES_ROOT/<encoder>/pt_files")
     ap.add_argument("--cptac_features", default=None, help="default: $RESULTS_ROOT/cptac_features/<encoder>/pt_files")
