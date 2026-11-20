@@ -1,0 +1,229 @@
+\begin{thebibliography}{30}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Boehm et~al.(2022)Boehm, Khosravi, Vanguri, Gao, and
+  Shah]{boehm2022harnessing}
+Kevin~M. Boehm, Pegah Khosravi, Rami Vanguri, Jianjiong Gao, and Sohrab~P.
+  Shah.
+\newblock Harnessing multimodal data integration to advance precision oncology.
+\newblock \emph{Nature Reviews Cancer}, 22\penalty0 (2):\penalty0 114--126,
+  2022.
+
+\bibitem[Cheerla and Gevaert(2019)]{cheerla2019deep}
+Anika Cheerla and Olivier Gevaert.
+\newblock Deep learning with multimodal representation for pancancer prognosis
+  prediction.
+\newblock \emph{Bioinformatics}, 35\penalty0 (14):\penalty0 i446--i454, 2019.
+
+\bibitem[Chen et~al.(2021)Chen, Lu, Weng, Chen, Williamson, Manz, Shady, and
+  Mahmood]{chen2021mcat}
+Richard~J. Chen, Ming~Y. Lu, Wei-Hung Weng, Tiffany~Y. Chen, Drew F.~K.
+  Williamson, Trevor Manz, Maha Shady, and Faisal Mahmood.
+\newblock Multimodal co-attention transformer for survival prediction in
+  gigapixel whole slide images.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision
+  (ICCV)}, pages 4015--4025, 2021.
+
+\bibitem[Chen et~al.(2022{\natexlab{a}})Chen, Lu, Wang, Williamson, Rodig,
+  Lindeman, and Mahmood]{chen2022pathomic}
+Richard~J. Chen, Ming~Y. Lu, Jingwen Wang, Drew F.~K. Williamson, Scott~J.
+  Rodig, Neal~I. Lindeman, and Faisal Mahmood.
+\newblock Pathomic fusion: An integrated framework for fusing histopathology
+  and genomic features for cancer diagnosis and prognosis.
+\newblock \emph{IEEE Transactions on Medical Imaging}, 41\penalty0
+  (4):\penalty0 757--770, 2022{\natexlab{a}}.
+
+\bibitem[Chen et~al.(2022{\natexlab{b}})Chen, Lu, Williamson, Chen, Lipkova,
+  et~al.]{chen2022porpoise}
+Richard~J. Chen, Ming~Y. Lu, Drew F.~K. Williamson, Tiffany~Y. Chen, Jana
+  Lipkova, et~al.
+\newblock Pan-cancer integrative histology-genomic analysis via multimodal deep
+  learning.
+\newblock \emph{Cancer Cell}, 40\penalty0 (8):\penalty0 865--878,
+  2022{\natexlab{b}}.
+
+\bibitem[Chen et~al.(2024)Chen, Ding, Lu, Williamson, Jaume,
+  et~al.]{chen2024uni}
+Richard~J. Chen, Tong Ding, Ming~Y. Lu, Drew F.~K. Williamson, Guillaume Jaume,
+  et~al.
+\newblock Towards a general-purpose foundation model for computational
+  pathology.
+\newblock \emph{Nature Medicine}, 30:\penalty0 850--862, 2024.
+
+\bibitem[Cox(1972)]{cox1972}
+David~R. Cox.
+\newblock Regression models and life-tables.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  34\penalty0 (2):\penalty0 187--202, 1972.
+
+\bibitem[Edwards et~al.(2015)Edwards, Oberti, Thangudu, Cai, McGarvey,
+  et~al.]{edwards2015cptac}
+Nathan~J. Edwards, Mauricio Oberti, Ratna~R. Thangudu, Shuang Cai, Peter~B.
+  McGarvey, et~al.
+\newblock The {CPTAC} data portal: A resource for cancer proteomics research.
+\newblock \emph{Journal of Proteome Research}, 14\penalty0 (6):\penalty0
+  2707--2713, 2015.
+
+\bibitem[Fedorov et~al.(2021)Fedorov, Longabaugh, Pot, Clunie, Pieper,
+  et~al.]{fedorov2021idc}
+Andrey Fedorov, William J.~R. Longabaugh, David Pot, David~A. Clunie, Steve
+  Pieper, et~al.
+\newblock {NCI} imaging data commons.
+\newblock \emph{Cancer Research}, 81\penalty0 (16):\penalty0 4188--4193, 2021.
+
+\bibitem[Graf et~al.(1999)Graf, Schmoor, Sauerbrei, and
+  Schumacher]{graf1999brier}
+Erika Graf, Claudia Schmoor, Willi Sauerbrei, and Martin Schumacher.
+\newblock Assessment and comparison of prognostic classification schemes for
+  survival data.
+\newblock \emph{Statistics in Medicine}, 18\penalty0 (17--18):\penalty0
+  2529--2545, 1999.
+
+\bibitem[Harrell et~al.(1982)Harrell, Califf, Pryor, Lee, and
+  Rosati]{harrell1982cindex}
+Frank~E. Harrell, Robert~M. Califf, David~B. Pryor, Kerry~L. Lee, and Robert~A.
+  Rosati.
+\newblock Evaluating the yield of medical tests.
+\newblock \emph{JAMA}, 247\penalty0 (18):\penalty0 2543--2546, 1982.
+
+\bibitem[Howard et~al.(2021)Howard, Dolezal, Kochanny, Schulte, Chen,
+  et~al.]{howard2021site}
+Frederick~M. Howard, James Dolezal, Sara Kochanny, Jefree Schulte, Heather
+  Chen, et~al.
+\newblock The impact of site-specific digital histology signatures on deep
+  learning model accuracy and bias.
+\newblock \emph{Nature Communications}, 12:\penalty0 4423, 2021.
+
+\bibitem[Ilse et~al.(2018)Ilse, Tomczak, and Welling]{ilse2018attention}
+Maximilian Ilse, Jakub Tomczak, and Max Welling.
+\newblock Attention-based deep multiple instance learning.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  2127--2136, 2018.
+
+\bibitem[Jaume et~al.(2024)Jaume, Vaidya, Chen, Williamson, Liang, and
+  Mahmood]{jaume2024survpath}
+Guillaume Jaume, Anurag Vaidya, Richard~J. Chen, Drew F.~K. Williamson, Paul~Pu
+  Liang, and Faisal Mahmood.
+\newblock Modeling dense multimodal interactions between biological pathways
+  and histology for survival prediction.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pages 11579--11590, 2024.
+
+\bibitem[Kather et~al.(2019)Kather, Krisam, Charoentong, Luedde, Herpel,
+  et~al.]{kather2019stroma}
+Jakob~Nikolas Kather, Johannes Krisam, Pornpimol Charoentong, Tom Luedde,
+  Esther Herpel, et~al.
+\newblock Predicting survival from colorectal cancer histology slides using
+  deep learning: A retrospective multicenter study.
+\newblock \emph{PLOS Medicine}, 16\penalty0 (1):\penalty0 e1002730, 2019.
+
+\bibitem[Klambauer et~al.(2017)Klambauer, Unterthiner, Mayr, and
+  Hochreiter]{klambauer2017snn}
+G{\"u}nter Klambauer, Thomas Unterthiner, Andreas Mayr, and Sepp Hochreiter.
+\newblock Self-normalizing neural networks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2017.
+
+\bibitem[Liberzon et~al.(2015)Liberzon, Birger, Thorvaldsd{\'o}ttir, Ghandi,
+  Mesirov, and Tamayo]{liberzon2015hallmark}
+Arthur Liberzon, Chet Birger, Helga Thorvaldsd{\'o}ttir, Mahmoud Ghandi,
+  Jill~P. Mesirov, and Pablo Tamayo.
+\newblock The {M}olecular {S}ignatures {D}atabase hallmark gene set collection.
+\newblock \emph{Cell Systems}, 1\penalty0 (6):\penalty0 417--425, 2015.
+
+\bibitem[Lipkova et~al.(2022)Lipkova, Chen, Chen, Lu, Barbieri,
+  et~al.]{lipkova2022multimodal}
+Jana Lipkova, Richard~J. Chen, Bowen Chen, Ming~Y. Lu, Matteo Barbieri, et~al.
+\newblock Artificial intelligence for multimodal data integration in oncology.
+\newblock \emph{Cancer Cell}, 40\penalty0 (10):\penalty0 1095--1110, 2022.
+
+\bibitem[Liu et~al.(2018)Liu, Lichtenberg, Hoadley, Poisson, Lazar,
+  et~al.]{liu2018tcgacdr}
+Jianfang Liu, Tara Lichtenberg, Katherine~A. Hoadley, Laila~M. Poisson,
+  Alexander~J. Lazar, et~al.
+\newblock An integrated {TCGA} pan-cancer clinical data resource to drive
+  high-quality survival outcome analytics.
+\newblock \emph{Cell}, 173\penalty0 (2):\penalty0 400--416, 2018.
+
+\bibitem[Macenko et~al.(2009)Macenko, Niethammer, Marron, Borland, Woosley,
+  et~al.]{macenko2009}
+Marc Macenko, Marc Niethammer, J.~S. Marron, David Borland, John~T. Woosley,
+  et~al.
+\newblock A method for normalizing histology slides for quantitative analysis.
+\newblock In \emph{IEEE International Symposium on Biomedical Imaging (ISBI)},
+  pages 1107--1110, 2009.
+
+\bibitem[Radford et~al.(2021)Radford, Kim, Hallacy, Ramesh, Goh,
+  et~al.]{radford2021clip}
+Alec Radford, Jong~Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, et~al.
+\newblock Learning transferable visual models from natural language
+  supervision.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  8748--8763, 2021.
+
+\bibitem[Simon et~al.(2011)Simon, Friedman, Hastie, and
+  Tibshirani]{simon2011coxnet}
+Noah Simon, Jerome Friedman, Trevor Hastie, and Rob Tibshirani.
+\newblock Regularization paths for {C}ox's proportional hazards model via
+  coordinate descent.
+\newblock \emph{Journal of Statistical Software}, 39\penalty0 (5):\penalty0
+  1--13, 2011.
+
+\bibitem[Skrede et~al.(2020)Skrede, De~Raedt, Kleppe, Hveem, Liest{\o}l,
+  et~al.]{skrede2020domore}
+Ole-Johan Skrede, Sepp De~Raedt, Andreas Kleppe, Tarjei~S. Hveem, Knut
+  Liest{\o}l, et~al.
+\newblock Deep learning for prediction of colorectal cancer outcome: a
+  discovery and validation study.
+\newblock \emph{The Lancet}, 395\penalty0 (10221):\penalty0 350--360, 2020.
+
+\bibitem[Song et~al.(2024)Song, Chen, Jaume, Vaidya, Baras, and
+  Mahmood]{song2024mmp}
+Andrew~H. Song, Richard~J. Chen, Guillaume Jaume, Anurag Vaidya, Alexander~S.
+  Baras, and Faisal Mahmood.
+\newblock Multimodal prototyping for cancer survival prediction.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem[Uno et~al.(2011)Uno, Cai, Pencina, D'Agostino, and Wei]{uno2011cstat}
+Hajime Uno, Tianxi Cai, Michael~J. Pencina, Ralph~B. D'Agostino, and L.~J. Wei.
+\newblock On the {C}-statistics for evaluating overall adequacy of risk
+  prediction procedures with censored survival data.
+\newblock \emph{Statistics in Medicine}, 30\penalty0 (10):\penalty0 1105--1117,
+  2011.
+
+\bibitem[Vale-Silva and Rohr(2021)]{valesilva2021multisurv}
+Lu{\'i}s~A. Vale-Silva and Karl Rohr.
+\newblock Long-term cancer survival prediction using multimodal deep learning.
+\newblock \emph{Scientific Reports}, 11:\penalty0 13505, 2021.
+
+\bibitem[van~den Oord et~al.(2018)van~den Oord, Li, and Vinyals]{oord2018cpc}
+Aaron van~den Oord, Yazhe Li, and Oriol Vinyals.
+\newblock Representation learning with contrastive predictive coding.
+\newblock arXiv:1807.03748, 2018.
+
+\bibitem[Wang et~al.(2022)Wang, Yang, Zhang, Wang, Zhang,
+  et~al.]{wang2022ctranspath}
+Xiyue Wang, Sen Yang, Jun Zhang, Minghui Wang, Jing Zhang, et~al.
+\newblock Transformer-based unsupervised contrastive learning for
+  histopathological image classification.
+\newblock \emph{Medical Image Analysis}, 81:\penalty0 102559, 2022.
+
+\bibitem[Wulczyn et~al.(2020)Wulczyn, Steiner, Xu, Sadhwani, Wang,
+  et~al.]{wulczyn2020survival}
+Ellery Wulczyn, David~F. Steiner, Zhaoyang Xu, Apaar Sadhwani, Hongwu Wang,
+  et~al.
+\newblock Deep learning-based survival prediction for multiple cancer types
+  using histopathology images.
+\newblock \emph{PLOS ONE}, 15\penalty0 (6):\penalty0 e0233678, 2020.
+
+\bibitem[Zadeh and Schmid(2021)]{zadeh2021bias}
+Shekoufeh~Gorgi Zadeh and Matthias Schmid.
+\newblock Bias in cross-entropy-based training of deep survival networks.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 43\penalty0 (9):\penalty0 3126--3137, 2021.
+
+\end{thebibliography}
