@@ -1,0 +1,6 @@
+# X2.5 (exploratory): SurvPath (R0) on all tiles trained with the Cox loss (64 patients per step):
+# separates the Cox loss from the prototype summary (X2.1 = prototypes only, X2.2 = both).
+config_id: X2.5
+description: SurvPath on all tiles, Cox loss batch 64
+model: survpath
+loss: cox

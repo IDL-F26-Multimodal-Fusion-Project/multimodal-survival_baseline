@@ -1,0 +1,7 @@
+# X2.3-ns-tiles (exploratory): ClinFuse (X2.3-ns) on all tiles instead of 16 prototypes (= F-ns with the Cox loss).
+config_id: X2.3-ns-tiles
+description: X2.3-ns on all tiles instead of prototypes (F-ns with Cox loss)
+model: survpath_ext
+clin_mode: late
+clin_vars: [age, grade]
+loss: cox
