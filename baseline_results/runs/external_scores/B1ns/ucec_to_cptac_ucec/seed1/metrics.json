@@ -1,0 +1,19 @@
+{
+  "config_id": "B1ns",
+  "model": "cox",
+  "tcga": "ucec",
+  "seed": 1,
+  "config": {
+    "config_id": "B1ns"
+  },
+  "n": 227,
+  "n_events": 34,
+  "cindex": 0.6705808345565109,
+  "cindex_ipcw": 0.6066037568766922,
+  "ibs": 0.0858661125647931,
+  "cindex_ci_low": 0.5625135773584884,
+  "cindex_ci_high": 0.7619868195648445,
+  "n_cptac": 227,
+  "n_cptac_events": 34,
+  "finished_utc": "2026-11-20T15:44:24+00:00"
+}
