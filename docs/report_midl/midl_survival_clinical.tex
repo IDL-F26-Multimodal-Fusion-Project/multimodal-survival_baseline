@@ -471,14 +471,16 @@ information (first block).
 
 \subsection{Does contrastive pretraining help?}\label{sec:pretrain}
 
-\begin{wrapfigure}{r}{0.42\linewidth}
-\vspace{-1.2em}
-\centering\includegraphics[width=\linewidth]{figures/data_efficiency.png}
-\vspace{-1.6em}
-\caption{SurvPath with and without slide--RNA InfoNCE pretraining at 25\%, 50\% and 100\% of the
-labels (LUAD; mean and 95\% interval, 15 runs).}\label{fig:pretrain}
-\vspace{-1em}
-\end{wrapfigure}
+\begin{figure}[!t]
+\centering
+\begin{minipage}[c]{0.36\linewidth}
+\includegraphics[width=\linewidth]{figures/data_efficiency.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.6\linewidth}\raggedright
+\caption{SurvPath with and without slide--RNA InfoNCE pretraining, trained on 25\%, 50\% and 100\%
+of the labelled LUAD patients (mean c-index and 95\% interval, 15 runs).}\label{fig:pretrain}
+\end{minipage}
+\end{figure}
 
 Survival labels are scarce, while each patient's slide and RNA come paired for free, so we tested
 whether aligning the two before survival training helps. SurvPath's slide projection and pathway
@@ -492,16 +494,15 @@ The alignment did not translate into better survival prediction (RQ5). With all 
 changed by $-$0.001\ci{$-$0.031}{0.027} with the larger pretraining pool and by
 $-$0.006\ci{$-$0.038}{0.024} with the training fold alone. With 25\% or 50\% of the labels, where
 pretraining should matter most, it changed by +0.005\ci{$-$0.030}{0.041} and
-+0.004\ci{$-$0.038}{0.046} (\figureref{fig:pretrain}). Making the two embeddings agree does not make
-them more prognostic.
++0.004\ci{$-$0.038}{0.046} (\figureref{fig:pretrain}).
 
 \subsection{Further ablations}\label{sec:more}
 Further experiments test how far these findings generalise. On the external CPTAC cohorts
 (\appendixref{app:ext}), models trained on all of TCGA keep the ordering seen in cross-validation:
 \ours{} scores 0.581 / 0.689 / 0.630, significantly above SurvPath on LUAD and UCEC and level with the
-clinical Cox model on the same variables. Augmentation, mixup and modality dropout
-(\appendixref{app:aug}), stain normalisation and other slide encoders (\appendixref{app:stain}) and
-other design choices (\appendixref{app:design}) did not change these conclusions.
+clinical Cox model on the same variables. Augmentation (\appendixref{app:aug}), stain normalisation and other
+slide encoders (\appendixref{app:stain}) and other design choices (\appendixref{app:design}) did not
+change these conclusions.
 
 % =====================================================================
 \section{Discussion and conclusion}
