@@ -92,7 +92,7 @@ order of death is known, the fraction in which the patient who died first receiv
 
 Two richer sources of information are now collected routinely in research cohorts such as The Cancer
 Genome Atlas (TCGA) \cite{weinstein2013tcga}. A whole-slide image (WSI) is a digital scan of a stained
-section of the tumour, tens of thousands of pixels on each side, that shows its tissue architecture;
+section of the tumour that shows its tissue architecture;
 RNA sequencing (RNA-seq) measures the expression of every gene in a tumour sample. Both hold far more
 information than a clinician can weigh by hand, which is where machine learning comes in: a model can
 learn from patients with known outcomes which tissue patterns and gene programmes predict survival.
@@ -122,7 +122,7 @@ by 16 morphological prototypes, the average features of groups of similar-lookin
 the model fewer details from which to learn the hospital. We evaluate \ours{} against clinical,
 single-modality and multimodal baselines with cross-validation that holds out whole hospitals, and on
 external cohorts from other hospitals, to answer five research questions:
-\begin{itemize}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \item[\textbf{RQ1}] Do clinical variables improve a survival model that fuses slides and RNA?
 \item[\textbf{RQ2}] Is the resulting model more accurate than a standard clinical model, and which
 clinical variables does that depend on?
@@ -136,8 +136,7 @@ improve survival prediction, in particular when few patients are labelled?
 We make three contributions. (1) \ours{}, with evidence that clinical variables improve a slide--RNA
 model at the risk head but not as attention tokens (RQ1, RQ3). (2) A comparison with clinical Cox
 models with and without stage, which shows when a deep model is worth using (RQ2). (3) Ablations of
-each modality, the slide summary, the loss and contrastive pretraining (RQ4, RQ5), in more than 60
-configurations evaluated under one protocol.
+each modality, the slide summary, the loss and pretraining (RQ4, RQ5), over 60 configurations in all.
 
 % =====================================================================
 \section{Related work}
@@ -156,7 +155,8 @@ one patient at a time. None of these models takes clinical variables as input; M
 report a clinical baseline, built from age, sex and grade but not stage.
 
 \subsection{Integrating clinical variables}
-Outside these models, clinical data have entered survival prediction in three ways. Some works treat the clinical record as one more input modality. Cheerla and Gevaert
+Clinical data have entered survival prediction in three ways. Some works make the clinical record one
+more input modality. Cheerla and Gevaert
 \cite{cheerla2019deep} embed clinical data, messenger RNA, microRNA and slide patches into a common
 space with a similarity loss and drop whole modalities during training, and MultiSurv
 \cite{valesilva2021multisurv} fuses clinical, multi-omic and slide representations across 33 cancer
@@ -172,23 +172,19 @@ play in the histology--genomics models of the previous section: Pathomic Fusion,
 SurvPath and MMP never take them as input.
 
 \subsection{Slide representations and site effects}
-Slide models first encode the tissue tiles of a WSI with a frozen feature extractor and then aggregate
-them. Pathology foundation models such as UNI
-\cite{chen2024uni}, a vision transformer pretrained on more than 100 million histology tiles, and
-CTransPath \cite{wang2022ctranspath}, a convolutional transformer trained with self-supervised
-contrastive learning, provide such tile features. They are pooled by attention-based multiple-instance
-learning (ABMIL) \cite{ilse2018attention}, by cross-modal attention or by prototypes. The features also
-encode where the tissue was processed: stain and scanner signatures identify the submitting hospital,
-and results are inflated when hospitals are shared between training and test sets
-\cite{howard2021site}. Stain normalisation \cite{macenko2009} is a common way to reduce these
-differences.
+Slide models encode the tiles of a WSI with a frozen feature extractor, such as the pathology
+foundation models UNI \cite{chen2024uni} and CTransPath \cite{wang2022ctranspath}, and pool them by
+attention-based multiple-instance learning (ABMIL) \cite{ilse2018attention}, cross-modal attention or
+prototypes. Stain and scanner signatures in these features identify the submitting hospital
+\cite{howard2021site}; stain normalisation \cite{macenko2009} is a common way to reduce them.
 
 % =====================================================================
 \section{Methods}
 
 \subsection{Data}
-We chose three cancers in which the clinical variables carry different prognostic weight and for which
-a matching external cohort exists: from TCGA, lung adenocarcinoma (LUAD), kidney renal clear cell
+We chose three cancers for which a matching external cohort exists, so that every result can be
+checked on hospitals outside TCGA, and in which the clinical variables carry different prognostic
+weight: from TCGA, lung adenocarcinoma (LUAD), kidney renal clear cell
 carcinoma (KIRC) and uterine corpus endometrial carcinoma (UCEC). A patient is included if they had a
 diagnostic slide, primary-tumour RNA-seq and a recorded overall survival (OS) time from the TCGA
 Pan-Cancer Clinical Data Resource (TCGA-CDR) \cite{liu2018tcgacdr}. \tableref{tab:data} summarises the
@@ -280,10 +276,8 @@ survival curve and the risk score follow:
 \begin{equation}
 S_{i,k}=\prod_{l\le k}\big(1-\lambda_{i,l}\big),\qquad r_i=-\sum_{k=1}^{4}S_{i,k}.
 \end{equation}
-The clinical tokens never enter the attention, so they reach the risk score directly instead of
-competing with 66 slide and pathway tokens. In the alternative we compare against
-(\sectionref{sec:fusion}), the clinical tokens are instead appended to the pathway group inside the
-co-attention. \ours{} uses age and grade; \ours{}+stage adds stage as a third token.
+The clinical tokens never enter the attention; in the alternative of \sectionref{sec:fusion} they are
+appended to the pathway tokens inside it. \ours{} uses age and grade; \ours{}+stage adds stage as a third token.
 
 \subsection{Training}
 SurvPath is trained one patient at a time with the discrete-time negative log-likelihood (NLL)
@@ -315,14 +309,12 @@ hospital-held-out cross-validation, and an SNN on the same genes. For slides alo
 \cite{ilse2018attention} over all UNI tiles. The multimodal baseline is SurvPath as published: all UNI
 tiles, 50 pathway tokens, no clinical data and the NLL loss.
 
-SurvPath's released code has two flaws, which we fixed and measured. Its data loader pairs each
-patient with the RNA at the same row of a separately ordered table instead of looking the RNA up by
-patient, so patients receive another patient's RNA; and the time bins of the NLL loss are cut at the
-quantiles of the whole cohort, test patients included. We match RNA by patient and cut the bins on the
-training fold. On LUAD neither flaw changes the c-index by much: the released pairing scores 0.558
-against 0.560 with correct pairing (three seeds), and whole-cohort bins 0.555 against 0.574 with
-training-fold bins ($-$0.019\ci{$-$0.050}{0.012}). That SurvPath scores the same with another
-patient's RNA already suggests that it draws little on the RNA, which \sectionref{sec:modal} confirms.
+SurvPath's released code has two flaws, which we fixed and measured. Its data loader pairs patients
+with RNA by row position rather than by patient, so each patient receives another patient's RNA, and
+the NLL time bins are cut on the whole cohort, test patients included. We match RNA by patient and cut
+bins on the training fold. On LUAD neither flaw changes the c-index much: released pairing 0.558
+against 0.560 correctly paired (three seeds), whole-cohort bins 0.555 against 0.574. That SurvPath
+scores the same with another patient's RNA suggests it draws little on the RNA (\sectionref{sec:modal}).
 Our implementation matches the released code with the same fixes on LUAD (0.572 vs 0.572, one
 seed) and comes close to the published results on the paper's own five cohorts (0.602 vs 0.629;
 \appendixref{app:repro}).
@@ -348,9 +340,8 @@ normalisation, other encoders and design choices) are in \appendixref{app:aug} t
 
 \begin{table}[!t]
 \floatconts{tab:main}
-{\caption{C-index (higher is better; 0.5 is random) with 95\% interval; no model is given stage.
-Bottom: how much higher \ours{} scores than each baseline on the same patients; bold means
-significant. LUAD is left out because it records no grade (see text).}}
+{\caption{C-index (higher is better; 0.5 is random), 95\% interval, no model given stage. Bottom: gain
+of \ours{} on the same patients; bold means significant. LUAD (no grade) is left out.}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llcc}
 \toprule
@@ -384,18 +375,12 @@ TCGA-LUAD records no grade, so there \ours{} and the clinical model see age alon
 how much of the result the missing grade explains, LUAD is left out of \tableref{tab:main}, but kept
 wherever stage is given or \ours{} is compared with its own variants.
 
-The same ordering holds on hospitals outside TCGA. On the external CPTAC cohorts
-(\appendixref{app:ext}), \ours{} trained on all of TCGA scores 0.689 on CCRCC and 0.630 on UCEC, above
-SurvPath (+0.092 and +0.165, significant on UCEC) and level with the clinical Cox model on the same
-variables.
-
 \subsection{Which clinical variables matter, and what stage changes}\label{sec:clin}
 
 \begin{table}[!t]
 \floatconts{tab:clin}
 {\caption{C-index with and without each clinical variable (95\% intervals). Bottom: paired
-differences; negative means the first model is worse, bold means significant. LUAD records no grade,
-so its ``age + grade'' models use age only.}}
+differences, negative if the first model is worse, bold if significant. LUAD has no grade: age only.}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lccc}
 \toprule
@@ -426,31 +411,25 @@ strongest model on every cohort, \ours{} without stage stays below it (significa
 even \ours{}+stage (0.624 / 0.732 / 0.716) cannot be distinguished from it. Where staging is complete,
 a classical clinical model may be all that is needed.
 
-The picture reverses when only basic variables such as age and grade are available, for example
-before surgical staging or when stage is missing from the record. Removing stage costs the clinical Cox
-model 0.069 to 0.129 but costs \ours{} only 0.013 to 0.045, less than half as much on every cohort,
-because the RNA recovers much of what stage would have told the model; \ours{} then outperforms the
-clinical model on two cohorts (\sectionref{sec:main}).
+The picture reverses when only age and grade are available, as when stage is missing from the
+record. Removing stage costs the clinical Cox model 0.069 to 0.129 but \ours{} only 0.013 to 0.045,
+because the RNA recovers much of what stage would have told it (\sectionref{sec:main}).
 
 \subsection{Attention tokens or late fusion}\label{sec:fusion}
 
 
-How the clinical variables are given to the model matters as much as whether they are given
-(\tableref{tab:fusion} in \appendixref{app:fusion}). Appending age, stage and grade as three extra
-tokens to SurvPath's attention lowered the c-index on LUAD from 0.574 to 0.553
-($-$0.021\ci{$-$0.054}{0.012}); randomly masking the clinical values during training did not help
-($-$0.010), and the tokens did no better than giving each patient another patient's values ($-$0.026).
-Concatenating the same variables at the risk head was the
-only variant that improved on SurvPath on LUAD (0.596, +0.022\ci{$-$0.011}{0.055}, 4 of 5 folds). Chosen on LUAD by a rule fixed in advance (improve on average and in at least 3 of 5
-folds), it improved SurvPath on the two other cohorts by +0.078\ci{0.025}{0.127} and +0.117\ci{0.061}{0.171}, in every fold.
+How the clinical variables enter matters as much as whether they do (\appendixref{app:fusion}). As
+three extra tokens in SurvPath's attention, age, stage and grade lowered the LUAD c-index from 0.574
+to 0.553, no better than giving each patient another patient's values (0.548). Concatenated at the
+risk head they raised it to 0.596; chosen on LUAD by a rule fixed in advance, this late fusion then
+improved SurvPath on KIRC and UCEC by +0.078\ci{0.025}{0.127} and +0.117\ci{0.061}{0.171}.
 
 \subsection{Modalities, slide representation and loss}\label{sec:modal}
 
 \begin{table}[!t]
 \floatconts{tab:modal}
-{\caption{What each part of \ours{} contributes. Every row is a retrained model. The number in
-brackets is its change in c-index from the reference model named in the block heading (95\% interval;
-bold means significant). On LUAD, which records no grade, \ours{} uses age only.}}
+{\caption{What each part of \ours{} contributes (retrained models). Brackets: change from the model
+named in the block heading, 95\% interval, bold if significant. LUAD has no grade: age only.}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lccc}
 \toprule
@@ -479,39 +458,66 @@ with no significant difference, so once the pathway tokens and the clinical vari
 slide adds no measurable information. The model without the slide still outperforms the clinical Cox
 model on KIRC (+0.035\ci{0.012}{0.061}) and the RNA-only SNN on UCEC (+0.064\ci{0.010}{0.116}): its gain comes from fusing RNA with the clinical variables.
 
-The slide was weak in SurvPath too: its RNA branch alone scores +0.063\ci{0.003}{0.121} higher than the
-full model on LUAD. The slide features describe the hospital instead: a linear probe on mean-pooled UNI
-features identifies it with balanced accuracy 0.85 / 0.90 / 0.84 (chance 0.07 / 0.10 / 0.07), against
-0.15 / 0.38 / 0.24 for RNA, a signal that cannot transfer to held-out hospitals.
+The slide was weak in SurvPath too (its RNA branch alone scores 0.063 higher on LUAD), and its
+features describe the hospital instead: a linear probe on pooled UNI features identifies the hospital
+with balanced accuracy 0.84--0.90 (chance 0.07--0.10), against 0.15--0.38 for RNA.
 
-The middle block of \tableref{tab:modal} adds the parts of \ours{} to SurvPath, alone and together.
-Prototypes alone change nothing; the Cox loss is the larger step (+0.011, +0.062, +0.054), and both
-together give +0.027, +0.084 and +0.094 (significant on KIRC and UCEC). Under the Cox loss the
-prototypes help: \ours{} on all tiles loses 0.022 to 0.036. The same combination improves the
-slide-only ABMIL model (+0.045 and +0.080 on KIRC and UCEC, significant), but inside \ours{} the RNA
-and clinical variables already carry that information.
+In the middle block, prototypes alone change nothing, the Cox loss is the larger step, and both
+together improve SurvPath by +0.027, +0.084 and +0.094 (significant on KIRC and UCEC); under the Cox
+loss the prototypes help (\ours{} on all tiles loses 0.022 to 0.036).
 
 \subsection{Contrastive pretraining}\label{sec:pretrain}
-Survival labels are scarce, while each patient's slide and RNA come paired for free, so we pretrained
-SurvPath's slide and pathway networks without labels to match each patient's slide to their own RNA
-(\appendixref{app:pretrain}). The objective was learned, as a slide retrieves its own patient's RNA
-55\% of the time against 0.07\% by chance, but survival prediction did not improve (RQ5): with all
-labels the c-index changed by $-$0.001\ci{$-$0.031}{0.027}, and with 25\% or 50\% of the labels, where
-pretraining should matter most, by +0.005 and +0.004, with intervals that include zero.
+Labels are scarce but slide and RNA come paired for free, so we pretrained SurvPath's slide and
+pathway networks, without labels, to match each patient's slide to their own RNA
+(\appendixref{app:pretrain}). A slide then retrieves its own patient's RNA 55\% of the time (chance
+0.07\%), yet survival prediction did not improve (RQ5): the c-index changed by $-$0.001 to +0.005 with
+100\%, 50\% or 25\% of the labels, all intervals including zero.
+
+\subsection{External validation on CPTAC}\label{sec:ext}
+
+\begin{table}[!t]
+\floatconts{tab:extmain}
+{\caption{External validation: models fitted on all TCGA patients, scored once on CPTAC (c-index, 95\%
+interval). LUAD (no grade) is left out without stage. Full table in \appendixref{app:ext}.}}
+{\footnotesize\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+ & CPTAC LUAD & CPTAC CCRCC & CPTAC UCEC \\
+\midrule
+\multicolumn{4}{l}{Without stage} \\
+\quad SurvPath (slides, RNA) & 0.490\ci{0.401}{0.571} & 0.597\ci{0.474}{0.712} & 0.465\ci{0.356}{0.585} \\
+\quad Clinical Cox (age, grade) & -- & 0.683\ci{0.581}{0.783} & 0.671\ci{0.563}{0.762} \\
+\quad \ours{} (slides, RNA, age, grade) & -- & 0.689\ci{0.586}{0.787} & 0.630\ci{0.520}{0.738} \\
+\midrule
+\multicolumn{4}{l}{With stage} \\
+\quad Clinical Cox (age, stage, grade) & 0.650\ci{0.568}{0.719} & 0.741\ci{0.633}{0.841} & 0.688\ci{0.572}{0.783} \\
+\quad \ours{}+stage & 0.601\ci{0.520}{0.668} & 0.735\ci{0.628}{0.819} & 0.635\ci{0.530}{0.728} \\
+\bottomrule
+\end{tabular}\end{adjustbox}}
+\end{table}
+
+Cross-validation holds hospitals out, but all of them are TCGA hospitals; CPTAC tests hospitals that
+never contributed to TCGA (\tableref{tab:extmain}). The shift is real: pooled slide features tell
+CPTAC from TCGA slides with 97--99.7\% balanced accuracy. Models without clinical data transfer worst:
+SurvPath and the slide-only ABMIL fall to 0.47--0.52 on LUAD and UCEC, close to chance. \ours{}+stage scores above SurvPath on all three cohorts (+0.111\ci{0.039}{0.181},
++0.138\ci{0.032}{0.243}, +0.170\ci{0.060}{0.281}) and cannot be distinguished from the clinical Cox
+model with stage. Without stage, \ours{} scores above SurvPath on CCRCC and UCEC (+0.092, and
++0.165\ci{0.047}{0.286}) and level with the clinical model on the same variables. The ordering seen in
+cross-validation therefore holds outside TCGA, and the models that carry over best are those that use
+the clinical variables.
 
 % =====================================================================
 \section{Discussion and conclusion}
 What the results mean for a patient depends on what the clinic knows. With stage recorded, a Cox
-model on age, stage and grade is as accurate as any deep model we trained, also externally. Without stage the picture changes: on both cohorts that record grade, \ours{} is the most accurate
-model we tested. It beats SurvPath, the slide-only and the RNA-only models, and the clinical model on
-KIRC, because the RNA recovers much of what stage would have told it; only on UCEC, where grade alone
-is already informative, does the clinical model keep pace. Clinical variables should enter such a model at the risk head;
-as tokens in the attention they made it worse.
-
-The results also qualify earlier reports of multimodal gains, which used weaker RNA baselines (the
-SurvPath paper's SNN averages 0.550 c-index; ours reach 0.59--0.66) and clinical baselines without
-stage. Under hospital-held-out evaluation the slide is the weakest source: its strongest signal
-identifies the hospital, and removing it from \ours{} changes nothing measurable.
+model on age, stage and grade is as accurate as any deep model we trained, also on external hospitals.
+Without stage, \ours{} is the most accurate model we tested on both cohorts that record grade: it beats
+SurvPath, the slide-only and the RNA-only models, and the clinical model on KIRC, because the RNA
+recovers much of what stage would have told it; only on UCEC, where grade alone is informative, does
+the clinical model keep pace. Clinical variables should enter at the risk head, not as attention
+tokens. The slide is the weakest source: its strongest signal identifies the hospital, and removing it
+from \ours{} changes nothing measurable. Earlier reports of multimodal gains used weaker RNA baselines
+(the SurvPath paper's SNN averages 0.550 c-index; ours reach 0.59--0.66) and clinical baselines
+without stage.
 
 Three limitations remain: the CPTAC cohorts have only 32 to 55 deaths, so differences below about
 0.1 cannot be detected externally; a few of about 170 uncorrected comparisons are expected to be
@@ -593,7 +599,7 @@ SurvPath, prototypes, Cox loss & 0.569\ci{0.496}{0.640} & 0.682\ci{0.561}{0.776}
 Every clinically fused model scores above SurvPath on CPTAC (\tableref{tab:ext}); for \ours{}+stage the
 differences are +0.111\ci{0.039}{0.181}, +0.138\ci{0.032}{0.243} and +0.170\ci{0.060}{0.281}. Neither
 \ours{}+stage nor the late-fusion model trained with the NLL loss can be distinguished from the clinical
-Cox model with stage on any CPTAC cohort. Without stage, \ours{} scores 0.581 / 0.689 / 0.630, above
+Cox model with stage on any CPTAC cohort. Without stage (on LUAD, which records no grade, with age only), \ours{} scores 0.581 / 0.689 / 0.630, above
 SurvPath on LUAD (+0.091\ci{0.024}{0.159}) and UCEC (+0.165\ci{0.047}{0.286}), +0.092
 \ci{$-$0.023}{0.202} on CCRCC, and it cannot be distinguished from the Cox model on age and grade (+0.037, +0.003,
 $-$0.040, all intervals including 0). CPTAC slides remain easy to tell
