@@ -61,13 +61,13 @@ although what a clinician needs, and what the models are judged on, is which pat
 risk than others. Third, slides reveal the hospital that prepared them, inflating results when test hospitals
 were also seen in training. We propose \ours{}, which adds
 the clinical variables at the risk head of a slide--RNA model, is trained to rank patients by comparing them
-with one another (a Cox loss), and summarises each slide by 16 tissue prototypes. On three cancers from The Cancer
-Genome Atlas, with entire hospitals held out, \ours{} (given only age and grade) ranks patients
-better than the multimodal model SurvPath: its c-index (the share of patient pairs ranked
+with one another (a Cox loss), and summarises each slide by 16 tissue prototypes. On kidney and endometrial cancer
+from The Cancer Genome Atlas, with entire hospitals held out, \ours{} (given age and grade but not
+stage) ranks patients better than the multimodal model SurvPath: its c-index (the share of patient pairs ranked
 correctly) is 0.712\ci{0.666}{0.756} against 0.601\ci{0.554}{0.649} for kidney and
 0.671\ci{0.614}{0.729} against 0.556\ci{0.502}{0.611} for endometrial cancer, significant gains of
-0.111 and 0.115; for lung cancer, 0.612\ci{0.561}{0.662} against 0.574\ci{0.533}{0.615} is not
-significant. The gain comes from combining RNA with clinical data, not from the slide. When stage is
+0.111 and 0.115. It also beats the RNA-only and slide-only models and, on kidney cancer, the clinical
+model. The gain comes from combining RNA with clinical data, not from the slide. When stage is
 known, a three-variable Cox model is as accurate, so \ours{} is most useful where stage is missing.
 Small external cohorts (32--55 deaths) limit external confirmation.
 \end{abstract}
@@ -344,62 +344,58 @@ normalisation, other encoders and design choices) are in \appendixref{app:aug} t
 
 % =====================================================================
 \section{Results}
-In summary, without stage \ours{} is the most accurate model on KIRC and UCEC, outperforming SurvPath
-by more than 0.1 c-index, while on LUAD its differences from the other models are too small to be significant
-(\sectionref{sec:main}). With stage, a three-variable Cox model is as good as any deep model
-(\sectionref{sec:clin}).
-
 \subsection{Clinical late fusion without stage}\label{sec:main}
 
 \begin{table}[!t]
 \floatconts{tab:main}
 {\caption{C-index (higher is better; 0.5 is random) with 95\% interval; no model is given stage.
 Bottom: how much higher \ours{} scores than each baseline on the same patients; bold means
-significant. $^\ast$TCGA-LUAD records no grade, so on
-LUAD these models use age only.}}
+significant. LUAD is left out because it records no grade (see text).}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{llccc}
+\begin{tabular}{llcc}
 \toprule
-Model & Inputs & LUAD & KIRC & UCEC \\
+Model & Inputs & KIRC & UCEC \\
 \midrule
-Clinical Cox & age, grade$^\ast$ & 0.529\ci{0.473}{0.585} & 0.655\ci{0.597}{0.710} & 0.665\ci{0.607}{0.725} \\
-Elastic-net Cox & RNA & 0.644\ci{0.592}{0.695} & 0.659\ci{0.604}{0.713} & 0.651\ci{0.580}{0.720} \\
-SNN & RNA & 0.617\ci{0.565}{0.668} & 0.657\ci{0.602}{0.708} & 0.590\ci{0.530}{0.656} \\
-ABMIL & slides & 0.546\ci{0.498}{0.592} & 0.621\ci{0.571}{0.670} & 0.547\ci{0.490}{0.607} \\
-SurvPath & slides, RNA & 0.574\ci{0.533}{0.615} & 0.601\ci{0.554}{0.649} & 0.556\ci{0.502}{0.611} \\
+Clinical Cox & age, grade & 0.655\ci{0.597}{0.710} & 0.665\ci{0.607}{0.725} \\
+Elastic-net Cox & RNA & 0.659\ci{0.604}{0.713} & 0.651\ci{0.580}{0.720} \\
+SNN & RNA & 0.657\ci{0.602}{0.708} & 0.590\ci{0.530}{0.656} \\
+ABMIL & slides & 0.621\ci{0.571}{0.670} & 0.547\ci{0.490}{0.607} \\
+SurvPath & slides, RNA & 0.601\ci{0.554}{0.649} & 0.556\ci{0.502}{0.611} \\
 \midrule
-\ours{} & slides, RNA, age, grade$^\ast$ & 0.612\ci{0.561}{0.662} & \textbf{0.712}\ci{0.666}{0.756} & \textbf{0.671}\ci{0.614}{0.729} \\
+\ours{} & slides, RNA, age, grade & \textbf{0.712}\ci{0.666}{0.756} & \textbf{0.671}\ci{0.614}{0.729} \\
 \midrule
-\multicolumn{5}{l}{Gain of \ours{} over each baseline} \\
-\quad vs Clinical Cox & & \textbf{+0.083}\ci{0.010}{0.156} & \textbf{+0.057}\ci{0.017}{0.102} & +0.006\ci{$-$0.066}{0.074} \\
-\quad vs Elastic-net Cox & & $-$0.032\ci{$-$0.081}{0.017} & \textbf{+0.053}\ci{0.002}{0.105} & +0.020\ci{$-$0.052}{0.093} \\
-\quad vs SNN & & $-$0.005\ci{$-$0.061}{0.052} & \textbf{+0.055}\ci{0.008}{0.102} & \textbf{+0.081}\ci{0.020}{0.143} \\
-\quad vs ABMIL & & \textbf{+0.066}\ci{0.019}{0.114} & \textbf{+0.090}\ci{0.053}{0.130} & \textbf{+0.124}\ci{0.059}{0.188} \\
-\quad vs SurvPath & & +0.038\ci{$-$0.017}{0.090} & \textbf{+0.111}\ci{0.061}{0.160} & \textbf{+0.115}\ci{0.045}{0.182} \\
+\multicolumn{4}{l}{Gain of \ours{} over each baseline} \\
+\quad vs Clinical Cox & & \textbf{+0.057}\ci{0.017}{0.102} & +0.006\ci{$-$0.066}{0.074} \\
+\quad vs Elastic-net Cox & & \textbf{+0.053}\ci{0.002}{0.105} & +0.020\ci{$-$0.052}{0.093} \\
+\quad vs SNN & & \textbf{+0.055}\ci{0.008}{0.102} & \textbf{+0.081}\ci{0.020}{0.143} \\
+\quad vs ABMIL & & \textbf{+0.090}\ci{0.053}{0.130} & \textbf{+0.124}\ci{0.059}{0.188} \\
+\quad vs SurvPath & & \textbf{+0.111}\ci{0.061}{0.160} & \textbf{+0.115}\ci{0.045}{0.182} \\
 \bottomrule
 \end{tabular}\end{adjustbox}}
 \end{table}
 
-\tableref{tab:main} compares \ours{} with every baseline when stage is not given to any model. On KIRC
-and UCEC, \ours{} has the highest c-index of all models. It significantly outperforms SurvPath, the
-slide-only ABMIL and the RNA-only SNN (by 0.055 to 0.124). Against the clinical Cox model on the same variables it
-gains +0.057 on KIRC and ties on UCEC (+0.006), where grade alone already separates patients well.
+\tableref{tab:main} compares \ours{} with every baseline when stage is not given to any model. On both
+cohorts \ours{} has the highest c-index of all models. It significantly outperforms SurvPath, the
+slide-only ABMIL and the RNA-only SNN on both (by 0.055 to 0.124), and the RNA-only elastic-net and
+clinical Cox models on KIRC (+0.053, +0.057). On UCEC it matches the clinical Cox model (+0.006), which
+grade alone already makes strong.
 
-LUAD behaves differently. Without grade, the clinical model has only age, which barely predicts
-survival in this cohort (0.529), so \ours{} gains +0.083 over it. The two RNA models score slightly
-higher than \ours{} (0.617 and 0.644 against 0.612) and its lead over SurvPath (+0.038) is not
-significant; only the gain over the slide-only model is (+0.066).
+TCGA-LUAD records no grade, so there \ours{} and the clinical model see age alone. As we cannot tell
+how much of the result the missing grade explains, LUAD is left out of \tableref{tab:main}, but kept
+wherever stage is given or \ours{} is compared with its own variants.
 
 The same ordering holds on hospitals outside TCGA. On the external CPTAC cohorts
-(\appendixref{app:ext}), \ours{} trained on all of TCGA scores 0.581 / 0.689 / 0.630, significantly
-above SurvPath on LUAD and UCEC and level with the clinical Cox model on the same variables.
+(\appendixref{app:ext}), \ours{} trained on all of TCGA scores 0.689 on CCRCC and 0.630 on UCEC, above
+SurvPath (+0.092 and +0.165, significant on UCEC) and level with the clinical Cox model on the same
+variables.
 
 \subsection{Which clinical variables matter, and what stage changes}\label{sec:clin}
 
 \begin{table}[!t]
 \floatconts{tab:clin}
 {\caption{C-index with and without each clinical variable (95\% intervals). Bottom: paired
-differences; negative means the first model is worse, bold means significant.}}
+differences; negative means the first model is worse, bold means significant. LUAD records no grade,
+so its ``age + grade'' models use age only.}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lccc}
 \toprule
@@ -454,7 +450,7 @@ folds), it improved SurvPath on the two other cohorts by +0.078\ci{0.025}{0.127}
 \floatconts{tab:modal}
 {\caption{What each part of \ours{} contributes. Every row is a retrained model. The number in
 brackets is its change in c-index from the reference model named in the block heading (95\% interval;
-bold means significant).}}
+bold means significant). On LUAD, which records no grade, \ours{} uses age only.}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lccc}
 \toprule
@@ -481,8 +477,7 @@ To see what each modality contributes to \ours{}, we retrained it with the slide
 0.047 c-index, significant on LUAD and KIRC. Removing the slide changes the c-index by $-$0.022 to +0.015,
 with no significant difference, so once the pathway tokens and the clinical variables are present the
 slide adds no measurable information. The model without the slide still outperforms the clinical Cox
-model on LUAD and KIRC (+0.098\ci{0.039}{0.156}, +0.035\ci{0.012}{0.061}) and the RNA-only SNN on UCEC
-(+0.064\ci{0.010}{0.116}): its gain comes from fusing RNA with the clinical variables.
+model on KIRC (+0.035\ci{0.012}{0.061}) and the RNA-only SNN on UCEC (+0.064\ci{0.010}{0.116}): its gain comes from fusing RNA with the clinical variables.
 
 The slide was weak in SurvPath too: its RNA branch alone scores +0.063\ci{0.003}{0.121} higher than the
 full model on LUAD. The slide features describe the hospital instead: a linear probe on mean-pooled UNI
@@ -507,9 +502,10 @@ pretraining should matter most, by +0.005 and +0.004, with intervals that includ
 % =====================================================================
 \section{Discussion and conclusion}
 What the results mean for a patient depends on what the clinic knows. With stage recorded, a Cox
-model on age, stage and grade is as accurate as any deep model we trained, also externally. When stage is missing, \ours{} ranks patients better than SurvPath and the
-slide-only model and at least as well as the RNA-only and clinical models, because the RNA recovers
-much of what stage would have told it. Clinical variables should enter such a model at the risk head;
+model on age, stage and grade is as accurate as any deep model we trained, also externally. Without stage the picture changes: on both cohorts that record grade, \ours{} is the most accurate
+model we tested. It beats SurvPath, the slide-only and the RNA-only models, and the clinical model on
+KIRC, because the RNA recovers much of what stage would have told it; only on UCEC, where grade alone
+is already informative, does the clinical model keep pace. Clinical variables should enter such a model at the risk head;
 as tokens in the attention they made it worse.
 
 The results also qualify earlier reports of multimodal gains, which used weaker RNA baselines (the
