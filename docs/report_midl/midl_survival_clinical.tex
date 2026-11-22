@@ -53,12 +53,14 @@
 A cancer patient's expected survival guides how aggressively they are treated and followed. Clinicians
 estimate it from tumour stage, histological grade and age, yet patients of the same stage can fare
 differently. Deep survival models aim to sharpen this estimate with whole-slide images of the
-tumour and its RNA sequencing, but they have three shortcomings. First, they leave out stage, grade and age.
-Second, most are trained one patient at a time, although their task is to rank patients by risk.
-Third, slides reveal the hospital that prepared them, inflating results when test hospitals
+tumour and its RNA sequencing, but they have three shortcomings. First, they leave out the clinical
+variables (stage, grade and age) that clinicians already use to make this prediction. Second, most
+learn to predict each patient's survival in isolation, never comparing patients with one another,
+although what a clinician needs, and what the models are judged on, is which patients are at higher
+risk than others. Third, slides reveal the hospital that prepared them, inflating results when test hospitals
 were also seen in training. We propose \ours{}, which adds
-the clinical variables at the risk head of a slide--RNA model, learns to rank patients with a Cox loss
-over batches, and summarises each slide by 16 tissue prototypes. On three cancers from The Cancer
+the clinical variables at the risk head of a slide--RNA model, is trained to rank patients by comparing them
+with one another (a Cox loss), and summarises each slide by 16 tissue prototypes. On three cancers from The Cancer
 Genome Atlas, with entire hospitals held out, \ours{} (given only age and grade) ranks patients
 better than the multimodal model SurvPath: its c-index (the share of patient pairs ranked
 correctly) is 0.712\ci{0.666}{0.756} against 0.601\ci{0.554}{0.649} for kidney and
@@ -102,17 +104,19 @@ tissue patches of the slide.
 Three gaps remain. First, these models leave out the clinical variables, the cheapest and most
 established prognostic information, and when they report a clinical baseline it does not include
 stage \cite{song2024mmp}: whether they beat what the clinic already knows, and whether the clinical
-variables would make them better still, is open. Second, most are trained one patient at a time with a
-likelihood loss that never compares patients, although what is evaluated is how well they rank
-patients. Third, slides carry the stain and scanner signature of the hospital that prepared them
+variables would make them better still, is open. Second, most learn to predict each patient's survival in
+isolation: the loss is computed one patient at a time and never compares patients, whereas what a
+clinician needs, and what the c-index measures, is whether the model places higher-risk patients
+ahead of lower-risk ones. Third, slides carry the stain and scanner signature of the hospital that prepared them
 \cite{howard2021site}: attending over every tile lets a model fit that signature, and when the same
 hospitals appear in training and test folds a model can score well by recognising the hospital rather
 than the disease.
 
 We propose \ours{}, a slide--RNA model with one component for each gap. (i) The clinical variables are
 encoded separately and joined to the fused slide and RNA representation at the risk head (late
-fusion), where three clinical inputs are not outnumbered by hundreds of slide tokens. (ii) A Cox loss
-over batches of 64 patients trains the model to rank patients directly. (iii) Each slide is summarised
+fusion), where three clinical inputs are not outnumbered by hundreds of slide tokens. (ii) The model is
+trained with a Cox loss, which compares the patients in a batch of 64 and rewards giving a higher risk
+to those who died sooner, so it learns to rank patients directly. (iii) Each slide is summarised
 by 16 morphological prototypes, the average features of groups of similar-looking tiles, which leaves
 the model fewer details from which to learn the hospital. We evaluate \ours{} against clinical,
 single-modality and multimodal baselines with cross-validation that holds out whole hospitals, and on
