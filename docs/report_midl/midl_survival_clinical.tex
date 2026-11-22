@@ -13,6 +13,7 @@
 
 \usepackage{etoolbox}
 \usepackage{wrapfig}
+\usepackage{float}
 \setlength{\emergencystretch}{2em}
 \setlength{\textfloatsep}{10pt plus 2pt minus 4pt}
 \setlength{\floatsep}{8pt plus 2pt minus 2pt}
@@ -525,7 +526,7 @@ significant by chance; and all slide encoders are frozen.
 \appendix
 
 \section{Clinical tokens or late fusion}\label{app:fusion}
-\begin{table}[h]
+\begin{table}[H]
 \floatconts{tab:fusion}
 {\caption{Where clinical data (age, stage, grade) enter SurvPath (LUAD, NLL loss, all tiles).
 $\Delta$: paired difference vs SurvPath without clinical data (0.574), 95\% interval. The last row
@@ -555,7 +556,7 @@ $-$0.001\ci{$-$0.031}{0.027} with the larger pretraining pool and by $-$0.006\ci
 the training fold alone. With 25\% or 50\% of the labels it changed by +0.005\ci{$-$0.030}{0.041} and
 +0.004\ci{$-$0.038}{0.046} (\figureref{fig:pretrain}).
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \begin{minipage}[c]{0.36\linewidth}
 \includegraphics[width=\linewidth]{figures/data_efficiency.png}
@@ -568,7 +569,7 @@ of the labelled LUAD patients (mean c-index and 95\% interval, 15 runs).}\label{
 
 \section{External test on CPTAC}\label{app:ext}
 
-\begin{table}[h]
+\begin{table}[H]
 \floatconts{tab:ext}
 {\caption{CPTAC external test: models fitted on all TCGA patients of the matching cancer (three-seed
 rank average for deep models), c-index with 95\% patient-bootstrap interval.}}
@@ -603,7 +604,7 @@ $-$0.040, all intervals including 0). CPTAC slides remain easy to tell
 apart from TCGA slides: a linear classifier on pooled features separates them with 97--99.7\% balanced
 accuracy for every encoder, and \figureref{fig:emb} shows the shift.
 
-\begin{figure}[h]
+\begin{figure}[H]
 \floatconts{fig:emb}
 {\caption{TCGA (blue) and CPTAC (red) LUAD slide embeddings, projected by a principal component
 analysis fitted on TCGA, for UNI, UNI after Macenko normalisation and CTransPath.}}
@@ -613,7 +614,7 @@ analysis fitted on TCGA, for UNI, UNI after Macenko normalisation and CTransPath
 \section{Augmentation and modality dropout}\label{app:aug}
 Each row of \tableref{tab:aug} is SurvPath on LUAD with one change; $\Delta$ is the paired difference
 from SurvPath (0.574) with its 95\% interval.
-\begin{table}[h]
+\begin{table}[H]
 \floatconts{tab:aug}
 {\caption{Augmentation, mixup and modality dropout (LUAD).}}
 {\footnotesize\begin{adjustbox}{max width=\linewidth}
@@ -643,7 +644,7 @@ Models trained with modality dropout scored 0.63--0.64 when the slide was remove
 0.55--0.57 with it: even when trained to work without the slide, SurvPath does better without it.
 
 \section{Stain normalisation and slide encoders}\label{app:stain}
-\begin{table}[h]
+\begin{table}[H]
 \floatconts{tab:stain}
 {\caption{Stain normalisation and encoders, TCGA hospital-held-out cross-validation (c-index). In
 brackets: paired $\Delta$ vs the UNI version of the same model.}}
@@ -671,7 +672,7 @@ drop for SurvPath on LUAD ($-$0.063\ci{$-$0.102}{$-$0.026}); on CPTAC, normalisa
 all three cohorts, significantly on UCEC (+0.151\ci{0.027}{0.281}).
 
 \section{Design choices and evaluation checks}\label{app:design}
-\begin{table}[h]
+\begin{table}[H]
 \floatconts{tab:design}
 {\caption{Design choices (SurvPath, LUAD; $\Delta$ vs SurvPath, 95\% paired interval) and random vs
 hospital-held-out folds (c-index, LUAD / KIRC / UCEC).}}
@@ -702,7 +703,7 @@ included, scores higher on random folds, which points to a fold-composition effe
 to about 0.01, while SurvPath's c-index on held-out training hospitals peaks at epoch 7 (0.558) and
 then falls.
 
-\begin{figure}[h]
+\begin{figure}[H]
 \floatconts{fig:curves}
 {\caption{Left: mean training loss of 15 LUAD runs (log scale). Right: SurvPath's c-index on held-out
 training hospitals per epoch.}}
@@ -710,7 +711,13 @@ training hospitals per epoch.}}
 \end{figure}
 
 \section{Clinical Cox under OS and DSS}\label{app:dss}
-\begin{table}[h]
+To see which clinical variable carries the prognostic information, we fitted the clinical Cox model
+on each variable alone and in combination (\tableref{tab:dss}), for overall survival (OS, death from any
+cause) and for disease-specific survival (DSS, death from the cancer itself). Stage carries most of
+the information: on its own it comes within 0.05 of the full model, while age alone stays at
+0.48--0.59. The pattern is the same for both outcomes, so the choice of OS does not drive our
+conclusions.
+\begin{table}[H]
 \floatconts{tab:dss}
 {\caption{Clinical Cox models on the patients with disease-specific survival (DSS) recorded (the same
 patients for OS and DSS), hospital-held-out cross-validation, c-index.}}
