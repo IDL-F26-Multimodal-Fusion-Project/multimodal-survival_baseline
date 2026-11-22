@@ -288,8 +288,7 @@ $10^{-3}$, with a cosine schedule and one warm-up epoch, for 20 epochs; the mode
 is evaluated, so no test information is used for stopping.
 
 \subsection{Baselines}
-The baselines cover what the clinic already has, each modality alone and the multimodal model. The
-clinical baseline is a Cox proportional hazards model with a small ridge penalty, fitted once
+The clinical baseline is a Cox proportional hazards model with a small ridge penalty, fitted once
 on age, stage and grade and once on age and grade only. For RNA alone we use an elastic-net Cox model
 \cite{simon2011coxnet} on the same 4{,}241 genes, with the penalty chosen by an inner
 hospital-held-out cross-validation, and an SNN on the same genes. For slides alone we use gated ABMIL
@@ -358,9 +357,8 @@ slide-only ABMIL and the RNA-only SNN on both (by 0.055 to 0.124), and the RNA-o
 clinical Cox models on KIRC (+0.053, +0.057). On UCEC it matches the clinical Cox model (+0.006), which
 grade alone already makes strong.
 
-TCGA-LUAD records no grade, so there \ours{} and the clinical model see age alone. As we cannot tell
-how much of the result the missing grade explains, LUAD is left out of \tableref{tab:main}, but kept
-wherever stage is given or \ours{} is compared with its own variants.
+TCGA-LUAD records no grade, so its no-stage models see age alone; as we cannot tell how much the
+missing grade explains, LUAD is left out of \tableref{tab:main} but kept everywhere else.
 
 \subsection{Which clinical variables matter, and what stage changes}\label{sec:clin}
 
@@ -475,12 +473,9 @@ interval). LUAD (no grade) is left out without stage. Full table in \appendixref
 \end{tabular}\end{adjustbox}}
 \end{table}
 
-CPTAC hospitals never contributed to TCGA (\tableref{tab:extmain}), and pooled slide features tell
-their slides apart with 97--99.7\% balanced accuracy. SurvPath and ABMIL fall to 0.47--0.52 on LUAD
-and UCEC. \ours{}+stage scores above SurvPath on all three cohorts
-(+0.111\ci{0.039}{0.181}, +0.138\ci{0.032}{0.243}, +0.170\ci{0.060}{0.281}) and level with the clinical
-Cox model with stage; without stage, \ours{} is above SurvPath on CCRCC and UCEC (+0.092;
-+0.165\ci{0.047}{0.286}) and level with the clinical model.
+On CPTAC (\tableref{tab:extmain}), \ours{}+stage scores above SurvPath by +0.111\ci{0.039}{0.181},
++0.138\ci{0.032}{0.243} and +0.170\ci{0.060}{0.281}; without stage, \ours{} scores above it by +0.092
+and +0.165\ci{0.047}{0.286} on CCRCC and UCEC. SurvPath and ABMIL fall to 0.47--0.52 on LUAD and UCEC.
 
 % =====================================================================
 \section{Discussion}
@@ -491,19 +486,24 @@ as attention tokens, the same variables made SurvPath worse (RQ3).
 
 For a clinician, the value of the model depends on what is already known (RQ2). With stage recorded, a
 Cox model on age, stage and grade is as accurate as any deep model we trained, also on external
-hospitals. Without stage, \ours{} loses less than half as much accuracy as the clinical model, because
-the RNA recovers much of what stage would have told it; this is where it adds most.
+hospitals. Our edge is the common case where stage is not available. Without stage, the clinical
+model's c-index drops by 0.069 to 0.129, while \ours{} loses at most 0.045, because the RNA recovers
+much of what stage would have told it. As a result, \ours{} outperforms every other model without stage
+on kidney cancer, the clinical model included, and SurvPath, the slide-only and the RNA-only SNN models on
+endometrial cancer.
 
-These findings hold outside the training hospitals. CPTAC slides are almost perfectly distinguishable
-from TCGA slides and the models without clinical data fall close to chance on two of the three external
-cohorts, yet \ours{}+stage outperforms SurvPath on all three and matches the clinical model, and
-\ours{} without stage stays level with the clinical model on age and grade. Holding out hospitals and
-testing externally is what separates models that learn the disease from models that learn the hospital.
+External validation shows that this edge comes from the disease, not the hospital. CPTAC hospitals
+never contributed to TCGA, and their slides are almost perfectly distinguishable from TCGA slides
+(97--99.7\% balanced accuracy). There, SurvPath and the slide-only model fall close to chance on two of
+the three cohorts, while \ours{}+stage stays above SurvPath on all three (by 0.11 to 0.17, all
+significant) and \ours{} without stage on kidney and endometrial cancer (by 0.09 and 0.17, significant on
+endometrial). Against the
+clinical model the external differences are too small to separate.
 
-The slide is the open question: inside \ours{} it adds nothing measurable (RQ4), its strongest signal
-identifies the hospital, and aligning it with the RNA did not help (RQ5). Earlier multimodal gains were
-measured against weaker RNA and clinical baselines; a gain should be credited to fusion only after
-strong ones are beaten.
+The slide is the part that did not pay off. Removing it from \ours{} changes nothing measurable (RQ4),
+its strongest signal is the hospital rather than the tumour, and contrastive pretraining with the RNA
+did not change that (RQ5). This also explains why earlier multimodal gains looked larger: they were
+measured against weaker RNA baselines and clinical baselines without stage.
 
 \section{Limitations}
 TCGA-LUAD records no grade, so the comparison without stage rests on kidney and endometrial cancer.
@@ -517,6 +517,7 @@ there and learns to rank patients, is the most accurate model we tested when sta
 with stage, outperforms SurvPath on all three external cohorts. When
 stage is available, a three-variable clinical model remains the benchmark any deep model must beat.
 
+\clearpage
 \bibliography{references}
 
 \appendix
