@@ -52,20 +52,21 @@
 \begin{abstract}
 A cancer patient's expected survival guides how aggressively they are treated and followed. Clinicians
 estimate it from tumour stage, histological grade and age, yet patients of the same stage can fare
-very differently. Deep survival models aim to sharpen this estimate with whole-slide images of the
-tumour and its RNA sequencing, but they leave out the clinical variables, most are trained one patient
-at a time although the task is to rank patients by risk, and slides reveal the hospital that prepared
-them, which inflates results when test hospitals were seen in training. We propose \ours{}, which adds
+differently. Deep survival models aim to sharpen this estimate with whole-slide images of the
+tumour and its RNA sequencing, but they have three shortcomings. First, they leave out stage, grade and age.
+Second, most are trained one patient at a time, although their task is to rank patients by risk.
+Third, slides reveal the hospital that prepared them, inflating results when test hospitals
+were also seen in training. We propose \ours{}, which adds
 the clinical variables at the risk head of a slide--RNA model, learns to rank patients with a Cox loss
 over batches, and summarises each slide by 16 tissue prototypes. On three cancers from The Cancer
-Genome Atlas, with whole hospitals held out, \ours{} given only age and grade ranks patients more
-accurately than the multimodal model SurvPath: its c-index (the share of patient pairs ranked
+Genome Atlas, with entire hospitals held out, \ours{} (given only age and grade) ranks patients
+better than the multimodal model SurvPath: its c-index (the share of patient pairs ranked
 correctly) is 0.712\ci{0.666}{0.756} against 0.601\ci{0.554}{0.649} for kidney and
 0.671\ci{0.614}{0.729} against 0.556\ci{0.502}{0.611} for endometrial cancer, significant gains of
 0.111 and 0.115; for lung cancer, 0.612\ci{0.561}{0.662} against 0.574\ci{0.533}{0.615} is not
 significant. The gain comes from combining RNA with clinical data, not from the slide. When stage is
 known, a three-variable Cox model is as accurate, so \ours{} is most useful where stage is missing.
-External cohorts with 32--55 deaths limit how small a difference can be confirmed.
+Small external cohorts (32--55 deaths) limit external confirmation.
 \end{abstract}
 
 \begin{keywords}
