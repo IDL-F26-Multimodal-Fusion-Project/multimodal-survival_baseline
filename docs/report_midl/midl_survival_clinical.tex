@@ -73,7 +73,7 @@ Results are limited to three cancers and frozen slide encoders.
 
 \begin{keywords}
 Cancer survival prediction, prognosis, multimodal deep learning, computational pathology, whole-slide
-images, transcriptomics, clinical variables, late fusion, ClinFuse.
+images, transcriptomics, clinical variables, late fusion, \ours{}.
 \end{keywords}
 
 % =====================================================================
@@ -81,47 +81,52 @@ images, transcriptomics, clinical variables, late fusion, ClinFuse.
 For a patient with cancer, the expected survival time decides how aggressive the treatment should be
 and how closely the patient is followed. Clinicians estimate it mainly from the tumour's stage
 (American Joint Committee on Cancer, AJCC: tumour size, lymph-node spread and metastasis)
-\cite{amin2017ajcc}, the histological grade and the patient's age. These variables sort patients into broad groups, and patients in the same
-group can have very different outcomes \cite{lipkova2022multimodal,boehm2022harnessing}. Survival
-prediction asks for a finer, per-patient estimate: a risk score that orders patients by how soon they
-are likely to die. Models are judged by the concordance index (c-index), the
-fraction of patient pairs in which the patient who died first received the higher risk (0.5 is chance).
+\cite{amin2017ajcc}, the histological grade and the patient's age. However, these variables can only
+sort patients into broad risk groups, and patients in the same group often have very different
+outcomes \cite{lipkova2022multimodal,boehm2022harnessing}. Machine-learning survival models aim to do
+better with a per-patient risk score that ranks patients by expected survival time, higher for those
+expected to survive for a shorter time. They are judged by the
+concordance index (c-index), the fraction of comparable patient pairs in which the patient with the
+shorter survival time received the higher risk score (0.5 is chance).
 
-Two richer sources of information are now collected routinely in research cohorts such as The Cancer
-Genome Atlas (TCGA) \cite{weinstein2013tcga}. A whole-slide image (WSI) is a digital scan of a stained
-section of the tumour that shows its tissue architecture;
-RNA sequencing (RNA-seq) measures the expression of every gene in a tumour sample. Both hold far more
-information than a clinician can weigh by hand, which is where machine learning comes in: a model can
-learn from patients with known outcomes which tissue patterns and gene programmes predict survival.
-Deep multimodal models that fuse WSIs with genomic data report better survival prediction than either
-modality alone \cite{chen2022pathomic,chen2021mcat,chen2022porpoise,jaume2024survpath,song2024mmp}.
-SurvPath \cite{jaume2024survpath} does something different with the raw RNA: it groups genes into
-biological pathways and turns each pathway into a token that attends to, and is attended by, the
-tissue patches of the slide.
+Capturing these differences requires data that describe each tumour in far more detail. Whole-slide
+images (WSIs) and RNA sequencing (RNA-seq) provide this, and both are now collected routinely in
+research cohorts such as The Cancer Genome Atlas (TCGA) \cite{weinstein2013tcga}. A WSI is a digital
+scan of a stained section of the tumour that shows its tissue architecture; RNA-seq measures the
+expression of every gene in a tumour sample. Both hold far more information than a clinician can weigh
+by hand \cite{lipkova2022multimodal,boehm2022harnessing}, but a model can learn from patients with
+known outcomes which tissue patterns and gene programmes predict survival. Recent work has shown that deep multimodal models that fuse WSIs with genomic data predict
+survival better than either modality alone
+\cite{chen2022pathomic,chen2021mcat,chen2022porpoise,jaume2024survpath,song2024mmp}. SurvPath
+\cite{jaume2024survpath} does something different with the raw RNA: it groups genes into biological
+pathways and turns each pathway into a token that attends to, and is attended by, the tissue patches
+of the slide.
 
-Three gaps remain. First, these models leave out the clinical variables, the cheapest and most
-established prognostic information, and when they report a clinical baseline it does not include
-stage \cite{song2024mmp}: whether they beat what the clinic already knows, and whether the clinical
-variables would make them better still, is open. Second, most learn to predict each patient's survival in
-isolation: the loss is computed one patient at a time and never compares patients, whereas what a
-clinician needs, and what the c-index measures, is whether the model places higher-risk patients
-ahead of lower-risk ones. Third, slides carry the stain and scanner signature of the hospital that prepared them
-\cite{howard2021site}: attending over every tile lets a model fit that signature, and when the same
-hospitals appear in training and test folds a model can score well by recognising the hospital rather
-than the disease.
+However, SurvPath shares three limitations with most models before it. First, it leaves out the
+clinical variables, the cheapest and most established prognostic information, so whether it beats
+what the clinic already knows, and whether clinical variables would make it better still, is open. Second, it
+learns to predict each patient's survival in isolation: the loss is computed one patient at a time and
+never compares patients, whereas what a clinician needs, and what the c-index measures, is whether
+higher-risk patients are placed ahead of lower-risk ones. Third, slides carry the stain and scanner
+signature of the hospital that prepared them \cite{howard2021site}. A model that looks at every tile
+can learn this signature as a shortcut: if the same hospitals appear in both the training and test
+sets, it can score well by recognising where a slide was prepared instead of learning the tumour
+features that predict survival.
 
-We propose \ours{}, a slide--RNA model with one component for each gap. (i) The clinical variables are
-encoded separately and joined to the fused slide and RNA representation at the risk head (late
-fusion), where three clinical inputs are not outnumbered by hundreds of slide tokens. (ii) The model is
-trained with a Cox loss, which compares the patients in a batch of 64 and rewards giving a higher risk
-to those who died sooner, so it learns to rank patients directly. (iii) Each slide is summarised
-by 16 morphological prototypes, the average features of groups of similar-looking tiles, which leaves
-the model fewer details from which to learn the hospital. We evaluate \ours{} against clinical,
-single-modality and multimodal baselines with cross-validation that holds out whole hospitals, and on
-external cohorts from other hospitals, to answer five research questions:
+We propose \ours{}, which extends SurvPath with one change for each of these limitations. (i) Clinical
+variables are encoded separately and joined to the fused slide--RNA representation at the risk head
+(late fusion), where three clinical inputs are not outnumbered by hundreds of slide tokens. (ii) Rather
+than scoring each patient on their own, \ours{} is trained with a Cox loss that compares the 64
+patients in each batch with one another. The model is penalised whenever it gives a higher risk score
+to a patient who survived longer than to a patient who died earlier, which trains it directly to put
+patients in the right order, as the c-index measures. (iii) Instead of attending over thousands of
+individual tiles, \ours{} summarises each slide with 16 morphological prototypes, each the average
+feature vector of a group of similar-looking tiles, which keeps the main tissue patterns but leaves
+far less room to learn the hospital's signature. Evaluating
+on held-out and external hospitals, we answer five research questions:
 \begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \item[\textbf{RQ1}] Do clinical variables improve a survival model that fuses slides and RNA?
-\item[\textbf{RQ2}] Is the resulting model more accurate than a standard clinical model, and which
+\item[\textbf{RQ2}] Is the resulting model more accurate than a standard clinical model like Cox, and which
 clinical variables does that depend on?
 \item[\textbf{RQ3}] Where should clinical data enter the model: as tokens inside the cross-modal
 attention, or at the risk head (late fusion)?
@@ -130,38 +135,45 @@ attention, or at the risk head (late fusion)?
 improve survival prediction, in particular when few patients are labelled?
 \end{itemize}
 
-We make three contributions. (1) \ours{}, with evidence that clinical variables improve a slide--RNA
-model at the risk head but not as attention tokens (RQ1, RQ3). (2) A comparison with clinical Cox
-models with and without stage, which shows when a deep model is worth using (RQ2). (3) Ablations of
-each modality, the slide summary, the loss and pretraining (RQ4, RQ5), over 60 configurations in all.
+We make three contributions.
+\begin{enumerate}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item \ours{}, an extension of SurvPath that adds clinical variables at the risk head, a ranking (Cox)
+loss and prototype slide summaries, with evidence that clinical variables improve a slide--RNA model
+at the risk head but not as attention tokens (RQ1, RQ3).
+\item A comparison of \ours{} with clinical Cox models with and without stage, which shows when
+extending SurvPath is worth it over a simple clinical model (RQ2).
+\item Ablations of each extension and modality, and of slide--RNA pretraining (RQ4, RQ5), over 60
+configurations in all.
+\end{enumerate}
 
 % =====================================================================
 \section{Related work}
+Survival prediction from pathology and genomics has developed in roughly three stages: early models
+placed clinical data, molecular profiles and slides side by side; later work focused on combining
+slides with genomic data and dropped clinical variables; and the most recent models add biological
+structure and compactness, still without clinical input. We review these stages, then hospital effects
+in slide features.
 
-\subsection{Fusing histology and genomics for survival prediction}
-Multimodal survival models pair a slide with a molecular profile and differ mainly in how the two are
-combined: through a Kronecker product of slide-region and genomic features in Pathomic Fusion
-\cite{chen2022pathomic}, genomic queries that attend over slide patches in the Multimodal Co-Attention
-Transformer (MCAT) \cite{chen2021mcat}, attention-pooled slide and molecular features in the
-Pathology--Omics Research Platform for Integrative Survival Estimation (PORPOISE) \cite{chen2022porpoise},
-and pathway tokens in SurvPath \cite{jaume2024survpath}. Multimodal Prototyping (MMP)
-\cite{song2024mmp} compresses each slide into a few morphological prototypes and trains with a Cox loss
-over batches of patients. None of these models takes clinical variables as input; only MMP reports a
-clinical baseline, built from age, sex and grade but not stage.
-
-\subsection{Integrating clinical variables}
-Clinical data have entered survival prediction in three ways. Some works make them one more input:
+\subsection{Early multimodal models with clinical data}
 Cheerla and Gevaert \cite{cheerla2019deep} embed clinical data, RNA, microRNA and slide patches in a
-common space, and MultiSurv
-\cite{valesilva2021multisurv} fuses clinical, multi-omic and slide representations across 33 cancer
-types. Both predate pathway-level RNA tokens and pathology foundation models, so it is not known
-whether clinical variables still add information to a model built on these stronger inputs, or where
-in such a model they should enter.
+common space, and MultiSurv \cite{valesilva2021multisurv} fuses clinical, multi-omic and slide
+representations across 33 cancer types. Other work keeps the clinical model classical and enters a
+histology-derived risk score as one more covariate of a Cox model, to test whether it adds to stage
+\cite{kather2019stroma,skrede2020domore,wulczyn2020survival}. These models predate pathway-level RNA
+tokens and pathology foundation models, so it is not known whether clinical variables still add
+information to a model built on these stronger inputs, or where in such a model they should enter.
 
-Others enter a histology-derived risk score as one more covariate of a Cox proportional hazards
-model, to test whether it adds to stage \cite{kather2019stroma,skrede2020domore,wulczyn2020survival}.
-The third use, a clinical model reported only as a separate baseline \cite{song2024mmp}, is the only
-role clinical data play in the histology--genomics models above, none of which takes them as input.
+\subsection{Fusing histology and genomics}
+Later models concentrated on how to combine a slide with a molecular profile: through a Kronecker
+product of slide-region and genomic features in Pathomic Fusion \cite{chen2022pathomic}, genomic
+queries that attend over slide patches in the Multimodal Co-Attention Transformer (MCAT)
+\cite{chen2021mcat}, and attention-pooled slide and molecular features in the Pathology--Omics
+Research Platform for Integrative Survival Estimation (PORPOISE) \cite{chen2022porpoise}. The most
+recent add structure and compactness: SurvPath \cite{jaume2024survpath} turns the RNA into pathway
+tokens, and Multimodal Prototyping (MMP) \cite{song2024mmp} compresses each slide into a few
+morphological prototypes and trains with a Cox loss over batches of patients. None of these models
+takes clinical variables as input; only MMP reports a clinical baseline, built from age, sex and grade
+but not stage.
 
 \subsection{Slide representations and site effects}
 Slide models encode the tiles of a WSI with a frozen feature extractor, such as the pathology
@@ -390,10 +402,8 @@ differences, negative if the first model is worse, bold if significant. LUAD has
 
 Of the three clinical variables, stage carries by far the most information (\tableref{tab:clin}):
 removing it lowers the clinical Cox model's c-index by 0.069 to 0.129, while age alone stays at
-0.48--0.59 (\appendixref{app:dss}). When
-stage is recorded, a Cox model on age, stage and grade is the
-strongest model on every cohort, \ours{} without stage stays below it (significantly on UCEC, $-$0.097), and
-even \ours{}+stage (0.624 / 0.732 / 0.716) cannot be distinguished from it.
+0.48--0.59 (\appendixref{app:dss}). With stage recorded, the Cox model on age, stage and grade is the strongest model on every cohort;
+\ours{} without stage stays below it (significantly on UCEC) and \ours{}+stage cannot be told apart.
 
 Without stage the picture reverses: removing stage costs the clinical Cox model 0.069 to 0.129 but
 \ours{} only 0.013 to 0.045, as the RNA recovers much of what stage would have told it.
@@ -446,8 +456,7 @@ In the middle block, prototypes alone change nothing, the Cox loss is the larger
 together improve SurvPath by +0.027, +0.084 and +0.094 (significant on KIRC and UCEC); under the Cox
 loss the prototypes help (\ours{} on all tiles loses 0.022 to 0.036).
 
-Nor did label-free pretraining make the slide more useful (RQ5; \appendixref{app:pretrain}):
-aligning each slide with its patient's RNA was learned (55\% retrieval, chance 0.07\%) but changed the
+Nor did label-free slide--RNA pretraining help (RQ5; \appendixref{app:pretrain}): it changed the
 c-index by $-$0.001 to +0.005 with 100\%, 50\% or 25\% of the labels, all intervals including zero.
 
 \subsection{External validation on CPTAC}\label{sec:ext}
@@ -479,42 +488,40 @@ and +0.165\ci{0.047}{0.286} on CCRCC and UCEC. SurvPath and ABMIL fall to 0.47--
 
 % =====================================================================
 \section{Discussion}
-Adding clinical variables in the right place makes a slide--RNA model substantially better. \ours{},
-which joins them at the risk head and is trained to rank patients, improves on SurvPath by 0.11 c-index
-on kidney and endometrial cancer and is the most accurate model we tested when stage is unknown (RQ1);
-as attention tokens, the same variables made SurvPath worse (RQ3).
+Adding clinical variables in the right place makes a slide--RNA model substantially better: \ours{}
+improves on SurvPath by 0.11 c-index on kidney and endometrial cancer (RQ1), whereas the same variables
+as attention tokens made SurvPath worse (RQ3).
 
 For a clinician, the value of the model depends on what is already known (RQ2). With stage recorded, a
 Cox model on age, stage and grade is as accurate as any deep model we trained, also on external
 hospitals. Our edge is the common case where stage is not available. Without stage, the clinical
 model's c-index drops by 0.069 to 0.129, while \ours{} loses at most 0.045, because the RNA recovers
 much of what stage would have told it. As a result, \ours{} outperforms every other model without stage
-on kidney cancer, the clinical model included, and SurvPath, the slide-only and the RNA-only SNN models on
+on kidney cancer, the clinical model included, and SurvPath, the slide-only and RNA-only SNN models on
 endometrial cancer.
 
-External validation shows that this edge comes from the disease, not the hospital. CPTAC hospitals
-never contributed to TCGA, and their slides are almost perfectly distinguishable from TCGA slides
-(97--99.7\% balanced accuracy). There, SurvPath and the slide-only model fall close to chance on two of
+External validation shows that this edge comes from the disease, not the hospital. CPTAC slides,
+from hospitals outside TCGA, are almost perfectly distinguishable from TCGA slides. There, SurvPath and the slide-only model fall close to chance on two of
 the three cohorts, while \ours{}+stage stays above SurvPath on all three (by 0.11 to 0.17, all
 significant) and \ours{} without stage on kidney and endometrial cancer (by 0.09 and 0.17, significant on
-endometrial). Against the
-clinical model the external differences are too small to separate.
+endometrial). Externally,
+differences from the clinical model are too small to separate.
 
 The slide is the part that did not pay off. Removing it from \ours{} changes nothing measurable (RQ4),
-its strongest signal is the hospital rather than the tumour, and contrastive pretraining with the RNA
-did not change that (RQ5). This also explains why earlier multimodal gains looked larger: they were
-measured against weaker RNA baselines and clinical baselines without stage.
+its strongest signal is the hospital rather than the tumour, and pretraining it to match the RNA did
+not help (RQ5). Earlier multimodal gains were measured against weaker RNA and clinical
+baselines.
 
 \section{Limitations}
-TCGA-LUAD records no grade, so the comparison without stage rests on kidney and endometrial cancer.
-Only age, stage and grade were used as clinical variables (not treatment, performance status or
-molecular markers), slide encoders are frozen, and about 170 paired comparisons are uncorrected for
-multiplicity, so a few may be significant by chance.
+TCGA-LUAD records no grade, so the no-stage comparison rests on kidney and endometrial cancer.
+Only age, stage and grade were used as clinical variables, slide encoders are frozen, and about 170 paired comparisons are uncorrected for
+multiplicity.
 
 \section{Conclusion}
-Clinical variables belong in multimodal survival models, at the risk head. \ours{}, which adds them
-there and learns to rank patients, is the most accurate model we tested when stage is unavailable and,
-with stage, outperforms SurvPath on all three external cohorts. When
+This work asked whether routinely collected clinical variables still help slide--RNA survival
+models, and where they should enter. They help at the risk head, not as attention tokens: \ours{},
+which adds them there and ranks patients, was the most accurate model we tested without stage and,
+with stage, outperformed SurvPath on all three external cohorts. When
 stage is available, a three-variable clinical model remains the benchmark any deep model must beat.
 
 \clearpage
