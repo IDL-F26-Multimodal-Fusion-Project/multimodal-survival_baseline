@@ -123,27 +123,27 @@ patients in the right order, as the c-index measures. (iii) Instead of attending
 individual tiles, \ours{} summarises each slide with 16 morphological prototypes, each the average
 feature vector of a group of similar-looking tiles, which keeps the main tissue patterns but leaves
 far less room to learn the hospital's signature. Evaluating
-on held-out and external hospitals, we answer five research questions:
+on held-out and external hospitals, we answer three research questions:
 \begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-\item[\textbf{RQ1}] Do clinical variables improve a survival model that fuses slides and RNA?
+\item[\textbf{RQ1}] Do clinical variables improve a survival model that fuses slides and RNA, and how
+much do the slide and the RNA each contribute to its prediction?
 \item[\textbf{RQ2}] Is the resulting model more accurate than a standard clinical model like Cox, and which
 clinical variables does that depend on?
 \item[\textbf{RQ3}] Where should clinical data enter the model: as tokens inside the cross-modal
 attention, or at the risk head (late fusion)?
-\item[\textbf{RQ4}] How much do the slide and the RNA each contribute to the fused prediction?
-\item[\textbf{RQ5}] Does label-free contrastive pretraining that aligns slide and RNA embeddings
-improve survival prediction, in particular when few patients are labelled?
 \end{itemize}
 
 We make three contributions.
 \begin{enumerate}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \item \ours{}, an extension of SurvPath that adds clinical variables at the risk head, a ranking (Cox)
-loss and prototype slide summaries, with evidence that clinical variables improve a slide--RNA model
-at the risk head but not as attention tokens (RQ1, RQ3).
-\item A comparison of \ours{} with clinical Cox models with and without stage, which shows when
-extending SurvPath is worth it over a simple clinical model (RQ2).
-\item Ablations of each extension and modality, and of slide--RNA pretraining (RQ4, RQ5), over 60
-configurations in all.
+loss and prototype slide summaries, and improves on SurvPath by 0.11 c-index on kidney and endometrial
+cancer when stage is not available (RQ1, RQ3).
+\item Evidence of where the gain comes from: clinical variables help at the risk head but not as
+attention tokens, and the RNA, not the slide, carries the prognostic signal, while the slide's
+strongest signal identifies the hospital (RQ1, RQ3).
+\item A hospital-aware evaluation, with held-out hospitals, external validation on CPTAC, clinical
+baselines with and without stage and corrected SurvPath code, which shows when a deep model is worth
+using over a clinical one (RQ2).
 \end{enumerate}
 
 % =====================================================================
@@ -456,7 +456,7 @@ In the middle block, prototypes alone change nothing, the Cox loss is the larger
 together improve SurvPath by +0.027, +0.084 and +0.094 (significant on KIRC and UCEC); under the Cox
 loss the prototypes help (\ours{} on all tiles loses 0.022 to 0.036).
 
-Nor did label-free slide--RNA pretraining help (RQ5; \appendixref{app:pretrain}): it changed the
+As an ablation, label-free slide--RNA pretraining did not help either (\appendixref{app:pretrain}): it changed the
 c-index by $-$0.001 to +0.005 with 100\%, 50\% or 25\% of the labels, all intervals including zero.
 
 \subsection{External validation on CPTAC}\label{sec:ext}
@@ -507,9 +507,9 @@ significant) and \ours{} without stage on kidney and endometrial cancer (by 0.09
 endometrial). Externally,
 differences from the clinical model are too small to separate.
 
-The slide is the part that did not pay off. Removing it from \ours{} changes nothing measurable (RQ4),
+The slide is the part that did not pay off. Removing it from \ours{} changes nothing measurable (RQ1),
 its strongest signal is the hospital rather than the tumour, and pretraining it to match the RNA did
-not help (RQ5). Earlier multimodal gains were measured against weaker RNA and clinical
+not help. Earlier multimodal gains were measured against weaker RNA and clinical
 baselines.
 
 \section{Limitations}
